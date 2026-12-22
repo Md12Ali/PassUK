@@ -176,7 +176,8 @@ const price = () => { if (cfg) $('#cost').textContent = '£' + (cfg.pence / 100)
 const day = d => new Intl.DateTimeFormat(l === 'en' ? 'en-GB' : l, { dateStyle: 'long' }).format(new Date(d));
 function account() {
   const e = $('#acc'), f = (id, k, type, auto) => `<label for="${id}">${u(k)}<input id="${id}" type="${type}" autocomplete="${auto}" ${type === 'email' ? 'inputmode="email"' : ''} required></label>`; const m = $('#amsg'); m.textContent = say[0] && u(say[0]); m.className = say[1] ? 'bad' : '';
-  if (!cfg?.accounts) { e.innerHTML = `<p class="sub soft">${u('er_off')}</p>`; return; }
+  if (!cfg) { e.innerHTML = `<p class="sub soft">Could not load your account just now. Please refresh the page.</p>`; return; }
+  if (!cfg.accounts) { e.innerHTML = `<p class="sub soft">${u('er_off')}</p>`; return; }
   if (me) { e.innerHTML = `<p class="sub"><bdi>${me.email.replace(/[<>&"]/g, '')}</bdi></p><p class="sub"><b>${me.access ? me.until ? fill(u('act'), { d: day(me.until) }) : u('paidok') : u('noa')}</b></p><div class="row" style="margin-top:18px">${me.access ? '' : `<a class="btn go" href="#pricing">${u('r7')}</a>`}<button type="button" class="btn" data-a="out">${u('so')}</button></div><details><summary>${u('mine')}</summary><div class="row" style="margin-top:12px"><a class="btn" href="/api/export" download>${u('ex')}</a></div><form data-f="del">${f('dpw', 'sure', 'password', 'current-password')}<button class="btn">${u('del')}</button></form></details>`; return; }
   const V = { in: ['si', f('aem', 'em', 'email', 'username') + f('apw', 'pw', 'password', 'current-password')], up: ['su', f('aem', 'em', 'email', 'username') + f('apw', 'pw', 'password', 'new-password')], move: ['si', f('acd', 'cd', 'text', 'one-time-code')], ask: ['go', f('aem', 'em', 'email', 'username')], reset: ['sv', f('acd', 'cd', 'text', 'one-time-code') + f('apw', 'np', 'password', 'new-password')] }[view];
   e.innerHTML = `<form data-f="${view}">${V[1]}<div class="row"><button class="btn go">${u(V[0])}</button>${view === 'in' ? `<button type="button" class="btn quiet" data-a="up">${u('su')}</button>${cfg.reset ? `<button type="button" class="btn quiet" data-a="ask">${u('fg')}</button>` : ''}` : `<button type="button" class="btn quiet" data-a="in">${u('back')}</button>`}</div></form>`;
@@ -215,7 +216,9 @@ if (!HOST) $$('.legal, .only').forEach(e => e.hidden = true); else {
   const w = new URLSearchParams(location.search); if (COURSES.includes(w.get('course'))) { c = w.get('course'); if (w.has('mock')) addEventListener('passuk-ready', () => P[c].mockMin && begin(), { once: true }); }
 }
 async function boot() {
-  try { cfg = await call('GET', 'config'); if (typeof cfg.pence !== 'number') cfg = null; } catch { cfg = null; } if (cfg?.accounts) me = (await call('GET', 'me').catch(() => ({}))).user || null;
+  // A single failed request (server restarting after a deploy, or a slow first start) must not switch accounts off for this visit.
+  for (let i = 0; i < 4 && !cfg; i++) { try { const c = await call('GET', 'config'); if (typeof c.pence === 'number') cfg = c; } catch { } if (!cfg) await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+  if (cfg?.accounts) me = (await call('GET', 'me').catch(() => ({}))).user || null;
   if (me && new URLSearchParams(location.search).has('paid')) { tell('waitp'); account(); for (let i = 0; i < 12 && !me.access; i++) { await new Promise(r => setTimeout(r, 1500)); me = (await call('GET', 'me').catch(() => ({}))).user || me; } tell(me.access ? 'paidok' : 'waitp'); history.replaceState(null, '', location.pathname + '#account'); }
   if (me) { await full(); draw(); } account(); price(); dispatchEvent(new Event('passuk-ready')); if (location.search.includes('course=')) $('#practice').scrollIntoView();
 }
