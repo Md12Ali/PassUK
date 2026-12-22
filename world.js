@@ -45,7 +45,7 @@ function batch() {
   return self;
 }
 const matte = () => new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
-const FONT = '"Anek Bangla","Noto Sans Bengali",system-ui,sans-serif';
+const FONT = '"Anek Bangla","Vazirmatn Variable","Noto Sans Bengali",system-ui,sans-serif';
 function paint(w, h, draw) {
   const k = document.createElement('canvas'); k.width = w; k.height = h;
   const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
@@ -55,15 +55,16 @@ function paint(w, h, draw) {
 const board = (tex, w, h) => new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: .4 }));
 
 /* ---------- shared models ---------- */
-function makeCar() {
+function makeCar(paintwork = '#ffcb05', lump = false) {
   const car = new T.Group(), b = batch();
   const side = (pts, width) => { const s = new T.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); return new T.ExtrudeGeometry(s, { depth: width - .16, bevelThickness: .08, bevelSize: .06, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -(width - .16) / 2).rotateY(Math.PI / 2); };
-  b.add(side([[-1.9, .34], [-1.95, .8], [-1.78, 1], [.72, 1], [1.62, .86], [1.92, .66], [1.9, .34]], 1.76), '#ffcb05', 0, 0, 0);
+  b.add(side([[-1.9, .34], [-1.95, .8], [-1.78, 1], [.72, 1], [1.62, .86], [1.92, .66], [1.9, .34]], 1.76), paintwork, 0, 0, 0);
   b.add(side([[-1.72, .98], [-1.38, 1.46], [.12, 1.48], [.82, .98]], 1.52), '#1d2a36', 0, 0, 0);
-  b.add(side([[-1.42, 1.47], [-1.3, 1.54], [.02, 1.55], [.16, 1.48]], 1.5), '#ffcb05', 0, 0, 0);
-  for (const x of [-.73, .73]) { b.box('#ffcb05', x, .98, .56, .1, .5, .12); b.box('#1d2a36', x * 1.38, .98, -.62, .24, .18, .14); }
+  b.add(side([[-1.42, 1.47], [-1.3, 1.54], [.02, 1.55], [.16, 1.48]], 1.5), paintwork, 0, 0, 0);
+  for (const x of [-.73, .73]) { b.box(paintwork, x, .98, .56, .1, .5, .12); b.box('#1d2a36', x * 1.38, .98, -.62, .24, .18, .14); }
   b.box('#26282b', 0, .28, 1.93, 1.7, .22, .14); b.box('#26282b', 0, .28, -1.93, 1.7, .22, .14); b.box('#26282b', 0, .2, 0, 1.5, .2, 3.4);
   for (const x of [-.66, .66]) { b.box('#fffbe6', x, .6, -1.93, .36, .17, .08); b.box('#c3141f', x, .66, 1.97, .26, .24, .06); }
+  if (lump) { for (const x of [-.78, .78]) for (const q of [-1.2, 1.2]) b.add(unit.cyl, '#1b1c1e', x, .33, q, .66, .24, .66, 0, 0, Math.PI / 2); return b.mesh(matte()); }
   car.add(b.mesh(matte()));
   const w = batch().add(unit.cyl, '#1b1c1e', 0, 0, 0, .66, .24, .66, 0, 0, Math.PI / 2).add(unit.cyl, '#c9ccd0', 0, 0, 0, .36, .26, .36, 0, 0, Math.PI / 2).add(unit.box, '#1b1c1e', 0, 0, 0, .27, .3, .06);
   const wm = w.mesh(matte()); car.wheels = [];
@@ -98,8 +99,8 @@ function house(b, lit, x, z, side, wall, r, w = 5.4, shop = false) {
   b.box('#8a4a38', x + side * 1, h + 1.2, z + w * .32, .9, 2.1, .8); b.box('#c77b52', x + side, h + 3.3, z + w * .32, .3, .4, .3);
   const win = (y, dz, ww, hh) => { b.box('#fbf7ea', f - side * .03, y - .1, z + dz, .12, hh + .2, ww + .2); lit.box('#ffffff', f - side * .1, y, z + dz, .08, hh, ww); b.box('#fbf7ea', f - side * .16, y, z + dz, .04, hh, .07); };
   win(3.7, -w * .24, 1.1, 1.5); win(3.7, w * .24, 1.1, 1.5);
-  if (shop) { win(.7, -w * .1, 2.9, 1.7); const c = ['#0a55c4', '#c81525', '#0b6b3a', '#7a2d63'][r() * 4 | 0]; b.box(c, f - side * .1, 2.75, z, .22, .55, w - .4); b.add(unit.box, c, f - side * .75, 2.65, z - w * .1, 1.4, .07, 3.3, 0, 0, side * .32); b.box('#26384a', f - side * .06, 0, z + w * .36, .12, 2.3, .95); }
-  else { win(1, -w * .22, 1.5, 1.5); b.box('#fbf7ea', f - side * .04, 0, z + w * .27, .12, 2.5, 1.25); b.box(['#0a55c4', '#c81525', '#0b6b3a', '#26384a'][r() * 4 | 0], f - side * .1, 0, z + w * .27, .12, 2.25, .98); }
+  if (shop) { win(.7, -w * .1, 2.9, 1.7); const c = ['#14614a', '#c81525', '#0b6b3a', '#7a2d63'][r() * 4 | 0]; b.box(c, f - side * .1, 2.75, z, .22, .55, w - .4); b.add(unit.box, c, f - side * .75, 2.65, z - w * .1, 1.4, .07, 3.3, 0, 0, side * .32); b.box('#26384a', f - side * .06, 0, z + w * .36, .12, 2.3, .95); }
+  else { win(1, -w * .22, 1.5, 1.5); b.box('#fbf7ea', f - side * .04, 0, z + w * .27, .12, 2.5, 1.25); b.box(['#14614a', '#c81525', '#0b6b3a', '#26384a'][r() * 4 | 0], f - side * .1, 0, z + w * .27, .12, 2.25, .98); }
 }
 
 /* ---------- a canvas that only draws while it is on screen ---------- */
@@ -174,8 +175,8 @@ function journey() {
   sign(paint(128, 116, g => { const t = (k, c) => { g.beginPath(); g.moveTo(64, 2 + k * 1.9); g.lineTo(126 - k * 1.7, 113 - k); g.lineTo(2 + k * 1.7, 113 - k); g.closePath(); g.fillStyle = c; g.fill(); }; t(0, '#d4111b'); t(13, '#fff'); g.fillStyle = '#111'; g.beginPath(); g.arc(62, 48, 6, 0, 7); g.fill(); g.lineWidth = 7; g.strokeStyle = '#111'; g.beginPath(); g.moveTo(62, 56); g.lineTo(62, 76); g.lineTo(54, 96); g.moveTo(62, 76); g.lineTo(73, 96); g.moveTo(50, 68); g.lineTo(76, 66); g.stroke(); }), 1.6, 1.45, -48, 5, 2.9);
   /* direction sign that greets you */
   const dirTex = paint(720, 560, () => { }), dir = board(dirTex, 7.4, 5.75); { const [x, z] = beside(-14, -9.6); dir.position.set(x, 5.1, z); dir.rotation.y = .32; dir.castShadow = true; scene.add(dir); for (const d of [-2.2, 2.2]) b.add(unit.cyl, '#7f8388', x + d * .95, 2.6, z - .22 - d * .31, .22, 5.6, .22); b.add(unit.box, '#8d9196', x - .03, 5.1, z - .1, 7.3, 5.6, .06, .32); }
-  const drawDir = names => dirTex.redraw((g, w, h) => { const rr = (x, y, a, c, k, f) => { g.beginPath(); g.roundRect(x, y, a, c, k); g.fillStyle = f; g.fill(); }; rr(0, 0, w, h, 34, '#0a55c4'); rr(12, 12, w - 24, h - 24, 26, '#fff'); rr(22, 22, w - 44, h - 44, 20, '#0a55c4'); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 26; g.beginPath(); g.arc(360, 345, 62, 0, 7); g.stroke(); g.lineWidth = 24; g.lineJoin = 'round'; g.beginPath(); g.moveTo(360, 407); g.lineTo(360, 536); g.moveTo(360, 283); g.lineTo(360, 150); g.moveTo(298, 345); g.lineTo(140, 345); g.lineTo(140, 280); g.moveTo(422, 345); g.lineTo(580, 345); g.lineTo(580, 280); g.stroke(); for (const [x, y] of [[360, 122], [140, 252], [580, 252]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 28, y + 38); g.lineTo(x - 28, y + 38); g.fill(); }
-    const put = (s, x, y, max) => { let f = 44; do g.font = `600 ${f--}px ${FONT}`; while (g.measureText(s).width > max && f > 20); g.fillText(s, x, y); }; put(names[1], 360, 80, 620); put(names[0], 160, 212, 270); put(names[2], 556, 212, 290); });
+  const drawDir = names => dirTex.redraw((g, w, h) => { const rr = (x, y, a, c, k, f) => { g.beginPath(); g.roundRect(x, y, a, c, k); g.fillStyle = f; g.fill(); }; rr(0, 0, w, h, 34, '#14614a'); rr(12, 12, w - 24, h - 24, 26, '#fff'); rr(22, 22, w - 44, h - 44, 20, '#14614a'); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 26; g.beginPath(); g.arc(360, 345, 62, 0, 7); g.stroke(); g.lineWidth = 24; g.lineJoin = 'round'; g.beginPath(); g.moveTo(360, 407); g.lineTo(360, 536); g.moveTo(360, 283); g.lineTo(360, 150); g.moveTo(298, 345); g.lineTo(140, 345); g.lineTo(140, 280); g.moveTo(422, 345); g.lineTo(580, 345); g.lineTo(580, 280); g.stroke(); for (const [x, y] of [[360, 122], [140, 252], [580, 252]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 28, y + 38); g.lineTo(x - 28, y + 38); g.fill(); }
+    g.direction = document.documentElement.dir || 'ltr'; const put = (s, x, y, max) => { let f = 44; do g.font = `600 ${f--}px ${FONT}`; while (g.measureText(s).width > max && f > 20); g.fillText(s, x, y); }; put(names[1], 360, 80, 620); put(names[0], 160, 212, 270); put(names[2], 556, 212, 290); });
   drawDir(['Driving theory', 'Life in the UK', 'English B1 and B2']);
 
   /* clock tower and hall */
@@ -196,10 +197,10 @@ function journey() {
   { const [x, z] = beside(-222, -6); b.box('#8a5a36', x, 0, z, 1.6, .9, 3.4); for (let i = 0; i < 14; i++) b.add(unit.dot, ['#e2342b', '#f59a1b', '#7bb23c', '#f2c230'][i % 4], x + .1 + (i % 2) * .5 - .3, 1, z - 1.4 + i * .21, .34, .3, .34); for (const [i, j] of [[-.8, -1.7], [.8, -1.7], [-.8, 1.7], [.8, 1.7]]) b.box('#f7f5ee', x + i, 0, z + j, .09, 2.6, .09); for (let i = 0; i < 6; i++) b.add(unit.box, i % 2 ? '#fbfaf4' : '#c81525', x, 2.72, z - 1.75 + i * .7, 2.2, .1, .7, 0, 0, -.12); }
   const talk = [person('#c81525', '#b97a50', '#241a18'), person('#0f7a72', '#e9b996', '#7a4526')].map((p, i) => { const m = p.mesh(matte()), [x, z] = beside(-216.4 - i * 2.3, -5); m.position.set(x, .16, z); m.rotation.y = i ? Math.PI * .1 : Math.PI * .95; scene.add(m); return m; });
   const bubTex = [0, 1].map(() => paint(512, 240, () => { })), bubbles = bubTex.map((t, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, fog: false })); s.scale.set(3.1, 1.45, 1); s.center.set(i ? .24 : .76, 0); s.position.copy(talk[i].position).y += i ? 2.15 : 2.35; scene.add(s); return s; });
-  const drawBub = words => bubTex.forEach((t, i) => t.redraw((g, w) => { g.fillStyle = i ? '#ffd21f' : '#fff'; g.beginPath(); g.roundRect(6, 6, w - 12, 178, 44); g.fill(); const a = i ? 120 : w - 120; g.beginPath(); g.moveTo(a - 30, 176); g.lineTo(a + 30, 176); g.lineTo(a, 234); g.fill(); g.fillStyle = '#15140f'; let f = 78; do g.font = `700 ${f--}px ${FONT}`; while (g.measureText(words[i]).width > w - 70); g.fillText(words[i], w / 2, 102); }));
+  const drawBub = words => bubTex.forEach((t, i) => t.redraw((g, w) => { g.fillStyle = i ? '#ffd21f' : '#fff'; g.beginPath(); g.roundRect(6, 6, w - 12, 178, 44); g.fill(); const a = i ? 120 : w - 120; g.beginPath(); g.moveTo(a - 30, 176); g.lineTo(a + 30, 176); g.lineTo(a, 234); g.fill(); g.direction = i && document.documentElement.dir || 'ltr'; g.fillStyle = '#15140f'; let f = 78; do g.font = `700 ${f--}px ${FONT}`; while (g.measureText(words[i]).width > w - 70); g.fillText(words[i], w / 2, 102); }));
   drawBub(['How are you?', 'Very well!']);
   /* arrival gantry */
-  { const z = -322; for (const s of [-1, 1]) b.box('#8d9196', s * 5.6, 0, z, .4, 8.4, .4); b.box('#8d9196', 0, 8, z, 11.6, .4, .4); const m = board(paint(1024, 256, (g, w, h) => { g.fillStyle = '#0a55c4'; g.beginPath(); g.roundRect(0, 0, w, h, 34); g.fill(); g.lineWidth = 9; g.strokeStyle = '#fff'; g.beginPath(); g.roundRect(16, 16, w - 32, h - 32, 24); g.stroke(); g.fillStyle = '#ffd21f'; g.beginPath(); g.roundRect(270, 58, 484, 140, 16); g.fill(); g.fillStyle = '#15140f'; g.font = '800 124px ' + FONT; g.fillText('PassUK', w / 2, 138); }), 9.6, 2.4); m.position.set(0, 6.9, z + .3); scene.add(m); }
+  { const z = -322; for (const s of [-1, 1]) b.box('#8d9196', s * 5.6, 0, z, .4, 8.4, .4); b.box('#8d9196', 0, 8, z, 11.6, .4, .4); const m = board(paint(1024, 256, (g, w, h) => { g.fillStyle = '#14614a'; g.beginPath(); g.roundRect(0, 0, w, h, 34); g.fill(); g.lineWidth = 9; g.strokeStyle = '#fff'; g.beginPath(); g.roundRect(16, 16, w - 32, h - 32, 24); g.stroke(); g.fillStyle = '#ffd21f'; g.beginPath(); g.roundRect(270, 58, 484, 140, 16); g.fill(); g.fillStyle = '#15140f'; g.font = '800 124px ' + FONT; g.fillText('PassUK', w / 2, 138); }), 9.6, 2.4); m.position.set(0, 6.9, z + .3); scene.add(m); }
   /* trees, sheep, clouds */
   for (let i = 0; i < 420; i++) { const x = r() * 260 - 130, z = 55 - r() * 460, d = Math.abs(x - cx(z)), town = z < -122 && z > -266; if (d < (town ? 27 : 10.5) || Math.abs(z - RIVER) < 14 || (d < 17 && z < 0 && z > -26 && x < 0) || (x < cx(z) && z < 14 && z > -44 && d < 62) || (x < cx(z) && z < -20 && z > -98 && d > 24)) continue; tree(b, x, land(x, z) - .1, z, 1.1 + r() * 1.3, r); }
   for (let i = 0; i < 26; i++) { const o = (r() < .5 ? -1 : 1) * (12 + r() * 16), z = i < 15 ? 12 - r() * 55 : -275 - r() * 60, x = cx(z) + o, y = land(x, z), a = r() * 6; if (x < 0 && z < 0 && z > -24) continue; b.add(unit.ball, '#fbf8ee', x, y + .62, z, .85, .75, 1.2, a).add(unit.ball, '#2a2624', x + Math.sin(a) * .68, y + .78, z + Math.cos(a) * .68, .36, .4, .46, a); for (const s of [-.2, .2]) b.box('#2a2624', x + Math.sin(a) * s * 1.5 + s, y, z + Math.cos(a) * s * 1.5, .1, .4, .1); }
@@ -216,7 +217,7 @@ function journey() {
   const beamMat = new T.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), beam = new T.Mesh(new T.PlaneGeometry(4.6, 11).rotateX(-Math.PI / 2), beamMat); beam.position.set(0, .1, -7); car.add(beam);
   const bus = (() => { const q = batch(), red = '#cf1522'; q.box(red, 0, .45, 0, 2.5, 3.95, 9.4).box('#fbf7ea', 0, 2.36, 0, 2.54, .16, 9.44).box('#a30f1a', 0, 4.4, 0, 2.3, .14, 9.1); for (const y of [1.35, 2.95]) { q.box('#22303a', 0, y, 0, 2.56, .82, 8.5); for (let i = -4; i <= 4; i++) q.box(red, 0, y, i, 2.6, .82, .12); q.box('#22303a', 0, y, 4.68, 2.1, .95, .1).box('#22303a', 0, y, -4.68, 2.1, .95, .1); } for (const x of [-1.1, 1.1]) for (const z of [-3, 3]) q.add(unit.cyl, '#17181a', x, .5, z, 1, .4, 1, 0, 0, Math.PI / 2); return q.mesh(matte()); })(); scene.add(bus);
   const busTag = board(paint(256, 64, g => { g.fillStyle = '#17181a'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#ffb000'; g.font = '700 42px ' + FONT; g.fillText('24 London', 128, 36); }), 1.7, .42); busTag.position.set(0, 2.62, 4.76); bus.add(busTag);
-  const walkers = [['#0a55c4', '#8a5a3c', '#1a1412', -5.6, 1], ['#f08a24', '#edbf9c', '#8d5a2b', 4.2, -1], ['#7a2d63', '#c98d62', '#2b1d18', -1, 1]].map(([c, s, h, x, d]) => { const m = person(c, s, h).mesh(matte()); scene.add(m); return { m, x, d, v: 1 + r() * .35 }; });
+  const walkers = [['#14614a', '#8a5a3c', '#1a1412', -5.6, 1], ['#f08a24', '#edbf9c', '#8d5a2b', 4.2, -1], ['#7a2d63', '#c98d62', '#2b1d18', -1, 1]].map(([c, s, h, x, d]) => { const m = person(c, s, h).mesh(matte()); scene.add(m); return { m, x, d, v: 1 + r() * .35 }; });
 
   /* sky and light: one day passes along the road */
   const dome = new T.Mesh(new T.SphereGeometry(390, 24, 14), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new T.Color() }, b: { value: new T.Color() }, s: { value: new T.Vector3() }, k: { value: new T.Color() } }, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;uniform vec3 a,b,s,k;void main(){float h=smoothstep(-.02,.55,p.y);float d=dot(normalize(p),normalize(s));vec3 c=mix(b,a,h);c=mix(c,k,smoothstep(.9945,.9955,d)*.95+pow(max(d,0.),24.)*.22);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' })); scene.add(dome);
@@ -224,11 +225,11 @@ function journey() {
   const C = c => new T.Color(c), V = (...a) => new T.Vector3(...a);
   // Each stop: where the car waits, camera offset and aim from the car, screen shift [x,y] for wide and tall screens, and the light.
   const K = [
-    { z: 4, cam: V(6, 3, 13), aim: V(-4.6, 3.1, -9), tall: V(5.4, 4, 17), taim: V(-2.4, 2.9, -9), wide: [-.21, -.2], high: [.0, -.25], top: '#ffc21a', low: '#ffe9a6', sun: '#fff0c8', dir: V(-30, 26, -46), si: 2.7, hs: '#fff3cf', hg: '#8aa860', hi: 1.75, n: 0, far: 210 },
+    { z: 4, cam: V(6, 3, 13), aim: V(-4.6, 3.1, -9), tall: V(5.4, 4, 17), taim: V(-2.4, 2.9, -9), wide: [-.21, -.2], high: [.0, -.25], top: '#7fbfdd', low: '#fde3d0', sun: '#fff1da', dir: V(-30, 26, -46), si: 2.7, hs: '#eef6fb', hg: '#8aa860', hi: 1.75, n: 0, far: 210 },
     { z: -63, cam: V(7.5, 6.4, 11), aim: V(-5, .6, -9), tall: V(8, 8.6, 15), taim: V(-4.6, .6, -9), wide: [-.21, 0], high: [0, .17], top: '#3fa9e6', low: '#d3effb', sun: '#fffdf2', dir: V(34, 60, 26), si: 3, hs: '#e8f6ff', hg: '#8fae6a', hi: 1.7, n: 0, far: 210 },
     { z: -133, cam: V(6.5, 2.6, 19), aim: V(-11.5, 11, -20), tall: V(4, 3.4, 27), taim: V(-6.5, 12.6, -20), wide: [-.17, -.05], high: [.02, .14], top: '#ef6f5a', low: '#ffd39a', sun: '#ffc07a', dir: V(46, 24, 30), si: 3, hs: '#ffdcc0', hg: '#927a68', hi: 1.35, n: .3, far: 190 },
     { z: -209, cam: V(6, 3.6, 9), aim: V(-7.4, 1.8, -9.5), tall: V(5.6, 4.2, 11), taim: V(-7.2, 1.8, -9.5), wide: [-.2, 0], high: [.02, .16], top: '#16245a', low: '#6b5a93', sun: '#a9bbff', dir: V(30, 44, 22), si: 1.15, hs: '#8fa2ea', hg: '#5b4a55', hi: 1.15, n: 1, far: 150 },
-    { z: -300, cam: V(-3.6, 2.5, 9.4), aim: V(-3.7, 2.7, -9), tall: V(-3.4, 3, 11), taim: V(-1, 2.6, -9), wide: [-.15, -.02], high: [.0, .16], top: '#ffb21a', low: '#ffe7b0', sun: '#fff0c8', dir: V(-34, 22, -50), si: 2.8, hs: '#fff3cf', hg: '#8aa860', hi: 1.7, n: 0, far: 210 }
+    { z: -300, cam: V(-3.6, 2.5, 9.4), aim: V(-3.7, 2.7, -9), tall: V(-3.4, 3, 11), taim: V(-1, 2.6, -9), wide: [-.15, -.02], high: [.0, .16], top: '#8cc3dc', low: '#fcd9c4', sun: '#fff0c8', dir: V(-34, 22, -50), si: 2.8, hs: '#fff3cf', hg: '#8aa860', hi: 1.7, n: 0, far: 210 }
   ].map(k => ({ ...k, i: near(k.z), top: C(k.top), low: C(k.low), sun: C(k.sun), hs: C(k.hs), hg: C(k.hg) }));
 
   let anchors = [], want = 0, p = 0, tall = false, asp = 1, vw = 1, vh = 1, prev = null, mx = 0, my = 0, ux = 0, uy = 0, pitch = 0;
@@ -314,6 +315,46 @@ function lesson() {
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 100 }); sun.shadow.normalBias = .06;
   api.lesson = { set(now, dist) { s.now = now; s.dist = dist; }, view(v) { view = v; first = true; } }; return true;
 }
-if (journey()) document.documentElement.classList.add('has3d');
-if (lesson()) document.documentElement.classList.add('has3dl');
+/* ================= Hazard clips: a drive down one street, three things that can go wrong ================= */
+function hazard() {
+  const canvas = document.getElementById('haz3d'); if (!canvas) return;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .2, 240), r = seeded(31), b = batch(), lit = batch();
+  scene.background = new T.Color('#bcdcea'); scene.fog = new T.Fog('#d6e8ee', 45, 150);
+  b.box('#79b053', 0, -.3, -120, 160, .28, 420); b.box('#4b4e54', 0, -.02, -120, 10.6, .06, 420); for (const x of [-6.8, 6.8]) b.box('#cfc8b8', x, 0, -120, 3, .16, 420);
+  for (let z = 40; z > -300; z -= 5) b.box('#fbfaf4', 0, .045, z, .13, .02, 2.4);
+  const WALL = ['#b5604a', '#f0e3c8', '#c9785a', '#dcc6a4', '#f3efe2', '#a9533f']; for (let z = 26, i = 0; z > -230; z -= 5.6, i++) for (const s of [-1, 1]) if ((i + (s > 0 ? 3 : 0)) % 9) house(b, lit, s * 13.4, z, s, WALL[(i + (s > 0 ? 2 : 0)) % 6], r, 5.6, i % 7 === 2); else tree(b, s * 12, 0, z, 1.7, r);
+  for (let z = 15; z > -220; z -= 24) for (const s of [-1, 1]) { b.add(unit.cyl, '#5d666b', s * 5.7, 2.6, z + s * 6, .13, 5.2, .13); b.box('#5d666b', s * 5.2, 5.2, z + s * 6, 1.1, .1, .22); }
+  for (let z = 4; z > -220; z -= 19) for (const s of [-1, 1]) tree(b, s * 7.6, 0, z + s * 4, .95, r);
+  scene.add(b.mesh(matte()), lit.mesh(new T.MeshBasicMaterial({ color: '#5f7787' }), false, false));
+  const sun = new T.DirectionalLight('#fff8ea', 2.8); scene.add(sun, sun.target, new T.HemisphereLight('#eef8ff', '#93a07c', 1.75));
+  const kinds = ['#8f2f2a', '#dfe3e4', '#2f4858', '#6d7b80', '#2f6b57'].map(c => makeCar(c, true)), put = (k, x, z, ry = 0) => { const m = kinds[k].clone(); m.position.set(x, .03, z); m.rotation.y = ry; scene.add(m); return m; };
+  const left = [], V9 = 9, HA = -91.5, HB = -102.5, HC = -87; for (let z = 6; z > -215; z -= 6.6 + r() * 3.4) { if (Math.abs(z - HA) < 7 || Math.abs(z - HB) < 6.5) continue; left.push(put(r() * 5 | 0, -4.3, z)); } for (let z = 9; z > -215; z -= 7 + r() * 9) put(r() * 5 | 0, 4.3, z, Math.PI);
+  const van = batch().box('#e9ecec', 0, .35, .35, 1.95, 1.95, 3.9).box('#e9ecec', 0, .35, -2.1, 1.9, 1.05, 1).box('#26323a', 0, 1.4, -1.75, 1.8, .75, .5).box('#26282b', 0, .25, 0, 1.96, .2, 5.2); for (const x of [-.85, .85]) for (const z of [-1.7, 1.6]) van.add(unit.cyl, '#1b1c1e', x, .36, z, .72, .24, .72, 0, 0, Math.PI / 2);
+  const hide = van.mesh(matte()); hide.position.set(-4.3, .03, HA + 4.4); scene.add(hide); const beyond = put(1, -4.3, HA - 4.6), puller = makeCar('#2f4858'); puller.flip.visible = false; scene.add(puller); const lone = put(0, -4.3, HC);
+  const blink = new T.Mesh(unit.box, new T.MeshBasicMaterial({ color: '#ff9a1f' })); blink.scale.set(.24, .22, .1); blink.position.set(.72, .72, 2.02); puller.add(blink); const blink2 = blink.clone(); blink2.position.set(.9, .7, 1.1); blink2.scale.set(.06, .16, .3); puller.add(blink2);
+  const child = person('#e08a2e', '#a8683f', '#1e1614', '#35507a').mesh(matte()); child.scale.setScalar(.72); scene.add(child);
+  const ball = new T.Mesh(unit.dot, new T.MeshLambertMaterial({ color: '#d8322b' })); ball.scale.setScalar(.36); scene.add(ball);
+  const rider = person('#c9e23a', '#c98d62', '#1b4f8f').mesh(matte()), bike = new T.Group(), rim = new T.Mesh(new T.TorusGeometry(.34, .035, 8, 24).rotateY(Math.PI / 2), new T.MeshLambertMaterial({ color: '#15181a' })); rim.position.set(0, .36, .52); const rim2 = rim.clone(); rim2.position.z = -.52; rider.position.set(0, .34, .1); rider.rotation.x = -.28; rider.scale.set(.95, .88, .95); bike.add(rim, rim2, rider, batch().box('#15181a', 0, .66, 0, .05, .05, 1).box('#15181a', 0, .98, -.44, .5, .05, .05).box('#15181a', 0, .38, -.46, .05, .62, .05).mesh(matte())); scene.add(bike);
+  const oncoming = kinds[1].clone(); scene.add(oncoming); const strollers = [['#7a2d63', -7.2, -34, 1], ['#14614a', 7.1, -58, -1], ['#3b4c5c', 7.4, -122, 1], ['#a63b2b', -7.4, -140, -1]].map(([c, x, z, d]) => { const m = person(c, ['#c98d62', '#8a5a3c', '#edbf9c', '#6b4630'][Math.abs(z) % 4], '#241a18').mesh(matte()); m.position.set(x, .16, z); m.rotation.y = d > 0 ? 0 : Math.PI; scene.add(m); return { m, z, d }; });
+  // window: the seconds in which a click scores; end: when the clip stops
+  const CLIP = [{ w: [6.6, 9.6], end: 12, brake: [8.5, 0, 4.6] }, { w: [8.7, 11.9], end: 14, brake: [10.1, 3.6, 2.6] }, { w: [6.1, 9.1], end: 12, brake: [7.6, 4.4, 2.2] }];
+  let clip = 0, t = 0, z = 0, v = V9, live = false, done = null;
+  const reset = i => { clip = i; t = 0; z = 0; v = V9; left.forEach(m => m.visible = i !== 2 || m.position.z > -12); hide.visible = beyond.visible = i === 0; puller.visible = i === 1; lone.visible = i === 2; child.visible = ball.visible = i === 0; bike.visible = i === 2; };
+  function frame(dt, _, gl) {
+    if (live) { t += dt; const k = CLIP[clip].brake; if (t > k[0]) v = Math.max(k[1], v - k[2] * dt); z -= v * dt; if (t >= CLIP[clip].end) { live = false; const f = done; done = null; f?.(CLIP[clip].w); } }
+    if (clip === 0) { const a = clamp(t - 6.6, 0, 9), c = clamp(t - 7.5, 0, 9); ball.position.set(-5.8 + a * 3.3, .2 + Math.abs(Math.sin(a * 4)) * .5 * Math.exp(-a * .7), HA); ball.visible = a > 0 && a < 4; child.position.set(-6.9 + Math.min(c * 2.5, 12.4), c > .5 && c < 4.7 ? .05 : .16, HA + .4); child.position.y += c > 0 && c < 4.9 ? Math.abs(Math.sin(c * 9)) * .1 : 0; child.rotation.y = -Math.PI / 2; child.rotation.z = 0; }
+    if (clip === 1) { const a = clamp((t - 10) / 2.3, 0, 1), e = a * a * (3 - 2 * a), g = Math.max(0, t - 10); puller.position.set(lerp(-4.3, -1.75, e), .03, HB - g * g * 1.5); puller.rotation.y = -Math.sin(a * Math.PI) * .26; const on = t > 8.4 && (t * 2.7) % 1 < .55; blink.visible = blink2.visible = on; puller.brake.forEach(o => o.visible = t > 7.6 && t < 10); }
+    if (clip === 2) { const a = smooth(6.4, 8, t); bike.position.set(lerp(-3.7, -1.9, a), .04, -45 - 5 * t); bike.rotation.z = -Math.sin(a * Math.PI) * .14; bike.rotation.y = -Math.sin(a * Math.PI) * .22; rider.rotation.y = t > 5.5 && t < 6.6 ? -.55 : 0; rim.rotation.x = rim2.rotation.x = -t * 14; }
+    oncoming.position.set(1.8, .03, -150 + t * 10.5); oncoming.rotation.y = Math.PI; for (const s of strollers) { s.m.position.z = s.z - s.d * t * 1.2; s.m.position.y = .16 + (live ? Math.abs(Math.sin(t * 7 + s.z)) * .05 : 0); }
+    cam.position.set(-1.45, 1.42 + (live ? Math.sin(t * 9) * .006 : 0), z + 1); cam.lookAt(-1.35, 1.12, z - 12); sun.position.set(18, 34, z + 6); sun.target.position.set(-2, 0, z - 16); gl.render(scene, cam);
+  }
+  reset(0); const st = stage(canvas, frame, (w, h) => { cam.aspect = w / h; cam.fov = w < h * 1.2 ? 66 : 56; cam.updateProjectionMatrix(); }); if (!st) return;
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 30, bottom: -30, near: 1, far: 90 }); sun.shadow.normalBias = .06;
+  api.hazard = { play(i, end) { reset(i); live = true; done = end; }, time: () => t, seek(i, s) { reset(i); live = false; while (t < s) { t += .02; const k = CLIP[i].brake; if (t > k[0]) v = Math.max(k[1], v - k[2] * .02); z -= v * .02; } } }; return true;
+}
+
+if (journey()) document.documentElement.classList.add('has3d'); else return;
+// The two smaller scenes are built only when the reader gets near them.
+const near = (id, make, cls) => { const e = document.getElementById(id); if (!e) return; const o = new IntersectionObserver(x => { if (!x.some(i => i.isIntersecting)) return; o.disconnect(); if (make()) { document.documentElement.classList.add(cls); document.dispatchEvent(new Event('passuk3d')); } }, { rootMargin: '900px' }); o.observe(e); };
+near('hazard', hazard, 'has3dh'); near('video', lesson, 'has3dl');
 })();
