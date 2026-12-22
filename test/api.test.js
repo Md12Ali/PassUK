@@ -67,4 +67,20 @@ test('asking for a new code does not reset the guesses, and one email gets 15 lo
   for (let i = 0; i < 15; i++) assert.equal((await p.go('POST', '/api/login', { email: D.email, password: 'wrong password 1' }, ip())).s, 401);
   assert.equal((await p.go('POST', '/api/login', D, ip())).s, 429, 'the right password is also held back for a while');
 });
+test('admin: only the free-access email can open the admin API; grant and remove work', async () => {
+  mailOn = false; let k = 0; const ip = () => ({ 'x-forwarded-for': `10.9.0.${++k}` });
+  const adm = new Phone(), usr = new Phone(), U = { email: 'erin@test.example', password: 'long enough 5' };
+  assert.equal((await new Phone().go('GET', '/api/admin/users', null, ip())).s, 401);
+  assert.equal((await usr.go('POST', '/api/register', U, ip())).s, 201);
+  assert.equal((await usr.go('GET', '/api/admin/users', null, ip())).s, 403);
+  assert.equal((await adm.go('POST', '/api/login', { email: 'free@test.example', password: 'long enough 2' }, ip())).s, 200);
+  assert.ok(Array.isArray((await adm.go('GET', '/api/admin/users', null, ip())).d));
+  let r = await adm.go('POST', '/api/admin/grant', { email: U.email, days: 30 }, ip()); assert.equal(r.s, 200);
+  assert.equal((await usr.go('GET', '/api/me', null, ip())).d.user.access, true);
+  assert.equal((await adm.go('POST', '/api/admin/revoke', { email: U.email }, ip())).s, 200);
+  assert.equal((await usr.go('GET', '/api/me', null, ip())).d.user.access, false);
+  assert.equal((await adm.go('POST', '/api/admin/grant', { email: 'nobody@test.example', days: 5 }, ip())).s, 404);
+  assert.equal((await new Phone().go('GET', '/admin.html', null, ip())).s, 200);
+  mailOn = true;
+});
 test('the bank file only opens with its key', () => { const { seal, open } = require('../server/bank'), k = crypto.randomBytes(32).toString('base64'); assert.deepEqual(open(seal(bank, k), k), bank); assert.throws(() => open(seal(bank, k), crypto.randomBytes(32).toString('base64'))); });

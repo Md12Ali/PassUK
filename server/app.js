@@ -21,6 +21,14 @@ module.exports = function build({ db, bank, stripe, mail }) {
   api.get('/config', (req, res) => res.json({ accounts: !!db, reset: mail.on(), sale, pence: cfg.pence, days: cfg.days, count: bank ? Object.values(bank.q).reduce((n, q) => n + q.length, 0) : 0 }));
   api.get('/bank', acc.need, acc.paid, (req, res) => bank ? res.json(bank) : res.status(503).json({ error: 'off' }));
   api.post('/checkout', acc.need, async (req, res) => { if (!sale) return res.status(503).json({ error: 'notsale' }); if (req.body?.consent !== true) return res.status(400).json({ error: 'consent' }); res.json({ url: await pay.checkout(req.user) }); });
+  // Admin: only the emails listed in FREE_ACCESS_EMAILS. Lets the owner see who has access and grant or remove it.
+  const live = (req, res, next) => db ? next() : res.status(503).json({ error: 'off' });
+  const admin = (req, res, next) => cfg.freeAccess.includes(req.user.email) ? next() : res.status(403).json({ error: 'admin' });
+  const clean = v => String(v || '').trim().toLowerCase().slice(0, 254);
+  api.get('/admin/users', live, acc.need, admin, async (req, res) => res.json((await db.query("select email, access_until, created_at from users where email like $1 order by created_at desc limit 200", ['%' + clean(req.query.q).replace(/[%_]/g, '') + '%'])).rows));
+  api.post('/admin/grant', live, acc.need, admin, async (req, res) => { const e = clean(req.body?.email), d = Math.min(3650, Math.max(1, parseInt(req.body?.days, 10) || 0)); if (!e || !d) return res.status(400).json({ error: 'bad' }); const r = (await db.query("update users set access_until = greatest(coalesce(access_until, now()), now()) + $2 * interval '1 day' where email = $1 returning email, access_until", [e, d])).rows[0]; r ? res.json(r) : res.status(404).json({ error: 'none' }); });
+  api.post('/admin/revoke', live, acc.need, admin, async (req, res) => { const e = clean(req.body?.email); const r = (await db.query('update users set access_until = null where email = $1 returning email, access_until', [e])).rows[0]; r ? res.json(r) : res.status(404).json({ error: 'none' }); });
+  api.get('/admin/payments', live, acc.need, admin, async (req, res) => res.json((await db.query('select p.paid_at, p.pence, p.days, p.refunded_at, u.email from payments p left join users u on u.id = p.user_id where p.paid_at is not null order by p.paid_at desc limit 200')).rows));
   api.use(acc.router); api.use((req, res) => res.status(404).json({ error: 'none' })); app.use('/api', api);
   app.get('/robots.txt', (req, res) => res.type('text').send(cfg.launched ? `User-agent: *\nDisallow: /api/\nSitemap: ${cfg.url}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n'));
   app.get('/sitemap.xml', (req, res) => res.type('xml').send(pages.sitemap()));

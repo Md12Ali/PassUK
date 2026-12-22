@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PassUK admin</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#17201c;background:#fff}
+main{max-width:980px;margin:auto;padding:20px}
+h1{font-size:26px;margin:8px 0 14px}
+h2{font-size:19px;margin:26px 0 8px}
+table{width:100%;border-collapse:collapse;margin:8px 0}
+th,td{text-align:start;padding:8px;border-bottom:1px solid #d5ddd8;vertical-align:top}
+input{font:inherit;padding:8px;min-height:40px;border:1px solid #55615b;border-radius:6px;margin:4px 6px 4px 0}
+button{font:inherit;font-weight:600;min-height:40px;padding:6px 16px;border-radius:8px;border:2px solid #14614a;background:#14614a;color:#fff;cursor:pointer}
+button.quiet{background:#fff;color:#14614a}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+label{display:block;font-size:14px;color:#55615b}
+#msg{margin:12px 0;font-weight:600}
+.bad{color:#9b1c1c}
+.ok{color:#14614a}
+</style>
+</head>
+<body>
+<main>
+<h1>PassUK admin</h1>
+<p id="msg" role="status" aria-live="polite">Checking your access…</p>
+<section id="panel" hidden>
+  <h2>Users</h2>
+  <div class="row">
+    <div><label for="q">Search by email</label><input id="q" type="search" autocomplete="off"></div>
+    <button type="button" class="quiet" id="find">Search</button>
+  </div>
+  <table id="users"><caption>Users, newest first</caption><thead><tr><th scope="col">Email</th><th scope="col">Pass until</th><th scope="col">Joined</th></tr></thead><tbody></tbody></table>
+
+  <h2>Give or remove access</h2>
+  <form id="grant" class="row">
+    <div><label for="ge">Email</label><input id="ge" type="email" required autocomplete="off"></div>
+    <div><label for="gd">Days</label><input id="gd" type="number" min="1" max="3650" value="90" required></div>
+    <button type="submit">Give access</button>
+    <button type="button" class="quiet" id="revoke">Remove access</button>
+  </form>
+
+  <h2>Recent payments</h2>
+  <table id="pays"><caption>Paid passes, newest first</caption><thead><tr><th scope="col">Paid</th><th scope="col">Amount</th><th scope="col">Days</th><th scope="col">Email</th><th scope="col">Refunded</th></tr></thead><tbody></tbody></table>
+</section>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>
