@@ -1,6 +1,6 @@
 'use strict';
 const express = require('express'), helmet = require('helmet'), compression = require('compression');
-const cfg = require('./config'), pages = require('./pages');
+const cfg = require('./config'), pages = require('./pages'), extra = require('./extra');
 module.exports = function build({ db, bank, stripe, mail }) {
   const app = express(), acc = require('./accounts')(db, mail), pay = stripe && db ? require('./payments')(db, stripe) : null, b = cfg.business;
   const sale = !!(pay && cfg.stripeHook && bank && b.name && b.address && b.email); // nothing can be sold until all of this is in place
@@ -24,6 +24,7 @@ module.exports = function build({ db, bank, stripe, mail }) {
   app.get('/robots.txt', (req, res) => res.type('text').send(cfg.launched ? `User-agent: *\nDisallow: /api/\nSitemap: ${cfg.url}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n'));
   app.get('/sitemap.xml', (req, res) => res.type('xml').send(pages.sitemap()));
   app.get('/', (req, res) => res.set('cache-control', 'no-cache').type('html').send(pages.home.en));
+  app.use((req, res, next) => { const p = req.path.replace(/(.)\/$/, '$1'), h = extra.list; if (req.method !== 'GET' || !Object.hasOwn(h, p)) return next(); res.set('cache-control', 'no-cache').type('html').send(h[p]); });
   app.get('/:page', (req, res, next) => { const p = req.params.page; if (Object.hasOwn(pages.LEGAL, p)) return res.type('html').send(pages.legal(p)); if (p !== 'en' && Object.hasOwn(pages.home, p)) return req.path.endsWith('/') ? res.set('cache-control', 'no-cache').type('html').send(pages.home[p]) : res.redirect(301, `/${p}/`); next(); });
   app.use(express.static(pages.PUB, { index: false, setHeaders: (res, f) => res.setHeader('cache-control', /[\\/](fonts|vendor)[\\/]/.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache') }));
   app.use((req, res) => res.status(404).type('html').send('<!DOCTYPE html><meta charset="utf-8"><title>Not found</title><p style="font:18px system-ui;padding:40px">This page does not exist. <a href="/">Go to PassUK</a></p>'));

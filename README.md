@@ -6,6 +6,9 @@ Practice for the UK driving theory test, the Life in the UK test and English B1/
 - `server/` Express: accounts, the 90-day pass, saved progress, language pages, legal pages.
 - `server/bank.enc` the paid questions, encrypted. The key and the readable files are not in this repository.
 
+- `server/guides.js` the guides and course pages in English and Bangla (`/guides`, `/courses/...`, `/contact`). Update the "checked" date when you check the facts again.
+- `public/sw.js` and `manifest.webmanifest` let people put the site on their phone's home screen.
+
 ## Run it
 
     npm install

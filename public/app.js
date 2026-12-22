@@ -20,7 +20,7 @@ async function setLang(k) {
   if (k !== 'en' && !P.t[k]) { try { await add('i18n/' + k + '.js'); } catch { k = 'en'; } }
   l = k; save('lang', k); const h = document.documentElement; h.lang = k; h.dir = P.rtl.includes(k) ? 'rtl' : 'ltr'; $('#lang').value = k;
   if (HOST) history.replaceState(null, '', (k === 'en' ? '/' : `/${k}/`) + location.search + location.hash);
-  $$('[data-t]').forEach(e => e.textContent = u(e.dataset.t)); topics(); draw(); film(); stop(); hazardText(); words(); account(); price();
+  $$('[data-t]').forEach(e => e.textContent = u(e.dataset.t)); if (HOST) $$('a[href$="/guides"], a[href$="/contact"]').forEach(a => a.setAttribute('href', (k === 'bn' ? '/bn/' : '/') + a.getAttribute('href').split('/').pop())); topics(); draw(); film(); stop(); hazardText(); words(); account(); price();
 }
 $('#lang').innerHTML = Object.entries(P.langs).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
 $('#lang').addEventListener('change', e => setLang(e.target.value));
@@ -123,7 +123,7 @@ $('#q').addEventListener('change', e => { if (e.target.id === 'showtr') { show =
 
 /* ---------- topics ---------- */
 function topics() {
-  $('#cs').innerHTML = COURSES.map(k => `<div class="route ${k}"><h3>${u(P[k].key)}</h3><div class="stopsl">${P[k].topics.map(([id, name, fact]) => `<details><summary>${both(name, D()?.n[id]?.[0])}</summary><p ${k === 'eng' ? 'lang="en" dir="ltr"' : 'dir="auto"'}>${k === 'eng' ? fact : D()?.n[id]?.[1] || fact}</p></details>`).join('')}</div></div>`).join('');
+  $('#cs').innerHTML = COURSES.map(k => `<div class="route ${k}"><h3>${HOST ? `<a href="${l === 'bn' ? '/bn' : ''}/courses/${{ theory: 'driving-theory', life: 'life-in-the-uk', eng: 'english-b1-b2' }[k]}">${u(P[k].key)}</a>` : u(P[k].key)}</h3><div class="stopsl">${P[k].topics.map(([id, name, fact]) => `<details><summary>${both(name, D()?.n[id]?.[0])}</summary><p ${k === 'eng' ? 'lang="en" dir="ltr"' : 'dir="auto"'}>${k === 'eng' ? fact : D()?.n[id]?.[1] || fact}</p></details>`).join('')}</div></div>`).join('');
 }
 
 /* ---------- stopping distances (Highway Code, typical car) ---------- */
@@ -204,11 +204,17 @@ $('#sub').addEventListener('click', async () => {
   const m = $('#msg'), put = k => { m.textContent = u(k); m.hidden = false; }; if (!cfg?.sale) return put('r8'); if (!me) { view = 'up'; account(); $('#account').scrollIntoView(); return; } if (me.access) return put('paidok'); if (!$('#consent').checked) return put('er_consent');
   try { location.href = (await call('POST', 'checkout', { consent: true })).url; } catch { put('er_net'); }
 });
-if (!HOST) $('.legal').hidden = true;
+if (!HOST) $$('.legal, .only').forEach(e => e.hidden = true); else {
+  navigator.serviceWorker?.register('/sw.js').catch(() => { });
+  let ask = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('#install').hidden = false; $('#ios').hidden = true; });
+  $('#install').addEventListener('click', async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('#install').hidden = true; });
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('#phone').hidden = true;
+  const w = new URLSearchParams(location.search); if (COURSES.includes(w.get('course'))) { c = w.get('course'); if (w.has('mock')) addEventListener('passuk-ready', () => P[c].mockMin && begin(), { once: true }); }
+}
 async function boot() {
   try { cfg = await call('GET', 'config'); if (typeof cfg.pence !== 'number') cfg = null; } catch { cfg = null; } if (cfg?.accounts) me = (await call('GET', 'me').catch(() => ({}))).user || null;
   if (me && new URLSearchParams(location.search).has('paid')) { tell('waitp'); account(); for (let i = 0; i < 12 && !me.access; i++) { await new Promise(r => setTimeout(r, 1500)); me = (await call('GET', 'me').catch(() => ({}))).user || me; } tell(me.access ? 'paidok' : 'waitp'); history.replaceState(null, '', location.pathname + '#account'); }
-  if (me) { await full(); draw(); } account(); price();
+  if (me) { await full(); draw(); } account(); price(); dispatchEvent(new Event('passuk-ready')); if (location.search.includes('course=')) $('#practice').scrollIntoView();
 }
 
 /* speaking tasks, with the pass */

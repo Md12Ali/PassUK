@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23ffd21f'/%3E%3Cpath d='M10 25V7h7.500a5.500 5.500 0 010 11H13v7z' fill='%2315140f'/%3E%3C/svg%3E">
-<title>PassUK test preparation</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>PassUK test preparation</title>
 <meta name="claude:search" content="Exam-preparation website for the UK driving theory test, the Life in the UK test and B1/B2 English, in seven languages including Urdu and Arabic. Visitors take practice questions and timed mock tests, spot hazards in moving 3D road clips, compare stopping distances, read topic facts and see the plan. Opens with a 3D drive that follows the scroll.">
 <style>
 @font-face{font-family:'Vazirmatn Variable';font-weight:100 900;font-display:swap;src:url(fonts/vazirmatn-arabic-wght-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
@@ -39,7 +39,7 @@ nav{display:flex;gap:20px;margin-inline-start:auto}nav a{color:inherit;text-deco
 </style>
 <header><div class="in">
 <a class="plate" href="#home">PassUK</a>
-<nav aria-label="Main"><a href="#practice" data-t="n1">Free practice</a><a href="#hazard" data-t="n6">Hazard test</a><a href="#video" data-t="n5">Free video</a><a href="#courses" data-t="n2">Courses</a><a href="#pricing" data-t="n3">Pricing</a><a href="#faq" data-t="n4">Questions</a><a href="#account" data-t="ac">Account</a></nav>
+<nav aria-label="Main"><a href="#practice" data-t="n1">Free practice</a><a href="#hazard" data-t="n6">Hazard test</a><a href="#video" data-t="n5">Free video</a><a href="#courses" data-t="n2">Courses</a><a href="#pricing" data-t="n3">Pricing</a><a href="#faq" data-t="n4">Questions</a><a href="guides" data-t="gd" class="only">Guides</a><a href="#account" data-t="ac">Account</a></nav>
 <select id="lang" aria-label="Language"></select><button type="button" id="menu" aria-label="Menu" aria-expanded="false"></button>
 </div></header>
 
@@ -206,8 +206,10 @@ nav{display:flex;gap:20px;margin-inline-start:auto}nav a{color:inherit;text-deco
 
 <style>
 #faq details{border-bottom:1px solid var(--line)}#faq summary{cursor:pointer;font-weight:600;font-size:19px;padding:16px 0}#faq details p{padding:0 0 18px;max-width:68ch}
-.legal{display:flex;gap:20px}footer{background:#101815;color:#eef3ef}footer p{max-width:70ch;margin-top:14px;color:#c3cec8}footer a{color:#a8dcc6}
+.route h3 a{color:inherit}.legal{display:flex;flex-wrap:wrap;gap:6px 20px}footer{background:#101815;color:#eef3ef}footer p{max-width:70ch;margin-top:14px;color:#c3cec8}footer a{color:#a8dcc6}
 </style>
+<section class="band only" id="phone"><div class="in"><h2 data-t="in1">Keep PassUK on your phone</h2><p class="sub soft" data-t="in2">Open it like an app from your home screen. There is nothing to download from a store.</p><div class="row" style="margin-top:18px"><button type="button" class="btn go" id="install" hidden data-t="in3">Add to home screen</button></div><p class="soft" id="ios" data-t="in4">iPhone: press Share, then “Add to Home Screen”. Android: open the browser menu, then “Add to Home screen”.</p></div></section>
+
 <section class="band" id="faq"><div class="in"><h2 data-t="f0">Questions</h2>
 <details open><summary data-t="f1">Can I take the real test in my own language?</summary><p data-t="f2">Usually not. Plan to take these tests in English. That is why every question here appears in English first, with the meaning underneath.</p></details>
 <details><summary data-t="f3">Do I need B1 or B2 English?</summary><p data-t="f4">From 26 March 2027 most settlement (ILR) applications need B2 in speaking and listening. Before that date it is B1. Citizenship stays at B1. Check the rule for your own route on GOV.UK before you book.</p></details>
@@ -219,7 +221,7 @@ nav{display:flex;gap:20px;margin-inline-start:auto}nav a{color:inherit;text-deco
 <p data-t="z1">PassUK is an independent study service. It is not connected to DVSA, the Home Office or any test provider.</p>
 <p><span data-t="z2">Book official tests only on GOV.UK:</span> <a href="https://www.gov.uk/book-theory-test">gov.uk/book-theory-test</a>, <a href="https://www.gov.uk/life-in-the-uk-test">gov.uk/life-in-the-uk-test</a></p>
 <p data-t="z3">Early version.</p>
-<p class="legal"><a href="privacy" data-t="lp">Privacy</a> <a href="terms" data-t="lt">Terms</a> <a href="refunds" data-t="lr">Refunds</a></p>
+<p class="legal"><a href="guides" data-t="gd">Guides</a> <a href="contact" data-t="ct">Contact</a> <a href="privacy" data-t="lp">Privacy</a> <a href="terms" data-t="lt">Terms</a> <a href="refunds" data-t="lr">Refunds</a></p>
 <p data-t="z4">Translations may contain mistakes. The English text is the one to trust.</p></div></footer>
 
 <script src="content.js"></script>

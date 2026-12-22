@@ -1,0 +1,3 @@
+// Pause buttons for the moving pictures, and no movement for people who ask their device for less motion.
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, bn = document.documentElement.lang === 'bn', word = p => bn ? (p ? 'চালান' : 'থামান') : p ? 'Play' : 'Pause';
+document.querySelectorAll('[data-scene]').forEach(b => { const s = b.parentNode.querySelector('svg'); if (still) { s.setCurrentTime(2.6); s.pauseAnimations(); b.textContent = word(true); } b.addEventListener('click', () => { const p = !s.animationsPaused(); p ? s.pauseAnimations() : s.unpauseAnimations(); b.textContent = word(p); }); });

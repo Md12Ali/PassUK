@@ -1,5 +1,11 @@
 window.PASSUK.t.pl = {
 ui: {
+  "gd": "Poradniki",
+  "ct": "Kontakt",
+  "in1": "Miej PassUK w telefonie",
+  "in2": "Otwieraj jak aplikację z ekranu głównego. Nie trzeba nic pobierać ze sklepu.",
+  "in3": "Dodaj do ekranu głównego",
+  "in4": "iPhone: naciśnij Udostępnij, potem „Do ekranu początkowego”. Android: menu przeglądarki, potem „Dodaj do ekranu głównego”.",
   "pm": "Ćwicz",
   "rc": "Czytaj i sprawdź",
   "rc2": "Przeczytaj kilka krótkich faktów, a potem sprawdź się w quizie.",

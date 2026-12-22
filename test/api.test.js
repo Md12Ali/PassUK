@@ -46,8 +46,14 @@ test('other sites cannot post, and free-access emails work', async () => {
   const p = new Phone(); assert.equal((await p.go('POST', '/api/login', A, { origin: 'https://evil.example' })).s, 403); assert.equal((await p.go('POST', '/api/register', { email: 'free@test.example', password: 'long enough 2' })).d.user.access, true);
 });
 test('pages, languages and headers', async () => {
-  const p = new Phone(); let r = await p.go('GET', '/ur/'); assert.match(r.d, /<html lang="ur" dir="rtl">/); assert.match(r.d, /noindex/); for (const [, src] of r.d.matchAll(/<script[^>]* src="([^"]+)"/g)) { assert.match(src, /^\//, src + ' must be absolute, or it breaks on language pages'); assert.equal((await p.go('GET', src)).s, 200, src); } assert.match(r.d, /hreflang="pl" href="https:\/\/passuk.test\/pl\/"/); assert.match(r.h.get('content-security-policy'), /script-src 'self'/);
+  const p = new Phone(); let r = await p.go('GET', '/ur/'); assert.match(r.d, /<html lang="ur" dir="rtl">/); assert.match(r.d, /noindex/); for (const [, src] of r.d.matchAll(/<(?:script[^>]* src|link rel="(?:manifest|apple-touch-icon)" href)="([^"]+)"/g)) { assert.match(src, /^\//, src + ' must be absolute, or it breaks on language pages'); assert.equal((await p.go('GET', src)).s, 200, src); } assert.match(r.d, /hreflang="pl" href="https:\/\/passuk.test\/pl\/"/); assert.match(r.h.get('content-security-policy'), /script-src 'self'/);
   assert.equal((await p.go('GET', '/bn')).h.get('location'), '/bn/'); for (const x of ['/', '/privacy', '/terms', '/refunds', '/app.js', '/world.js', '/pictures.js', '/vendor/three.min.js', '/healthz']) assert.equal((await p.go('GET', x)).s, 200, x);
   assert.match((await p.go('GET', '/privacy')).d, /Test Ltd/); for (const x of ['/nothing', '/server/bank.enc', '/package.json', '/constructor']) assert.equal((await p.go('GET', x)).s, 404, x); assert.match((await p.go('GET', '/robots.txt')).d, /Disallow: \/$/m);
+});
+test('course pages, guides and contact open in both languages, and every link on them works', async () => {
+  const p = new Phone(), all = Object.keys(require('../server/extra').list), links = new Set(); assert.ok(all.length >= 22);
+  for (const x of all) { const r = await p.go('GET', x); assert.equal(r.s, 200, x); assert.doesNotMatch(r.d, /undefined|NaN|\[object/, x); for (const [, h] of r.d.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) links.add(h); }
+  for (const h of links) assert.equal((await p.go('GET', h)).s, 200, h); for (const x of ['/sw.js', '/manifest.webmanifest', '/icon-512.png']) assert.equal((await p.go('GET', x)).s, 200, x);
+  assert.match((await p.go('GET', '/bn/')).d, /href="\/bn\/guides"/); assert.match((await p.go('GET', '/sitemap.xml')).d, /\/bn\/courses\/driving-theory</);
 });
 test('the bank file only opens with its key', () => { const { seal, open } = require('../server/bank'), k = crypto.randomBytes(32).toString('base64'); assert.deepEqual(open(seal(bank, k), k), bank); assert.throws(() => open(seal(bank, k), crypto.randomBytes(32).toString('base64'))); });

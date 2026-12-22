@@ -1,5 +1,11 @@
 window.PASSUK.t.tr = {
 ui: {
+  "gd": "Rehberler",
+  "ct": "İletişim",
+  "in1": "PassUK telefonunuzda dursun",
+  "in2": "Ana ekrandan uygulama gibi açın. Mağazadan indirmeniz gerekmez.",
+  "in3": "Ana ekrana ekle",
+  "in4": "iPhone: Paylaş’a, sonra “Ana Ekrana Ekle”ye basın. Android: tarayıcı menüsünden “Ana ekrana ekle”yi seçin.",
   "pm": "Alıştırma yap",
   "rc": "Oku ve kontrol et",
   "rc2": "Birkaç kısa bilgi okuyun, sonra testle kendinizi deneyin.",

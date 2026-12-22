@@ -1,5 +1,11 @@
 window.PASSUK.t.ro = {
 ui: {
+  "gd": "Ghiduri",
+  "ct": "Contact",
+  "in1": "Ține PassUK pe telefon",
+  "in2": "Deschide-l ca pe o aplicație, de pe ecranul principal. Nu descarci nimic din magazin.",
+  "in3": "Adaugă pe ecranul principal",
+  "in4": "iPhone: apasă Partajare, apoi „Adaugă la ecranul principal”. Android: meniul browserului, apoi „Adaugă la ecranul principal”.",
   "pm": "Exersează",
   "rc": "Citește și verifică",
   "rc2": "Citește câteva informații scurte, apoi verifică-te cu un test.",
