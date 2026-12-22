@@ -15,7 +15,7 @@ after(async () => { srv?.close(); await db?.end(); });
 const A = { email: 'Amina@test.example', password: 'long enough 1' }; const a = new Phone(), a2 = new Phone();
 
 test('paid questions are closed without an account and without a pass', async () => {
-  assert.equal((await a.go('GET', '/api/bank')).s, 401); assert.equal((await a.go('POST', '/api/register', { ...A, password: 'short' })).d.error, 'password');
+  assert.equal((await a.go('GET', '/api/bank')).s, 401); assert.equal((await a.go('POST', '/api/register', { ...A, password: 'abcd' })).d.error, 'password');
   const r = await a.go('POST', '/api/register', A); assert.equal(r.s, 201); assert.equal(r.d.user.email, 'amina@test.example'); assert.equal(r.d.user.access, false); assert.match(r.h.getSetCookie()[0], /HttpOnly/);
   assert.equal((await a.go('GET', '/api/bank')).s, 402); assert.equal((await a2.go('POST', '/api/register', A)).d.error, 'exists');
   assert.ok(!JSON.stringify((await db.query('select * from users')).rows).includes(A.password));

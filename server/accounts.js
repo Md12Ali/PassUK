@@ -7,7 +7,7 @@ const same = async (p, h) => { const [s, k] = h.split(':'); return crypto.timing
 const cookies = q => Object.fromEntries((q.headers.cookie || '').split(/;\s*/).filter(Boolean).map(c => { const i = c.indexOf('='); return [c.slice(0, i), c.slice(i + 1)]; }));
 const fail = (res, code, error) => res.status(code).json({ error });
 const email = v => { v = typeof v === 'string' ? v.trim().toLowerCase() : ''; return v.length < 255 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? v : null; };
-const goodPass = v => typeof v === 'string' && v.length >= 10 && v.length <= 200;
+const goodPass = v => typeof v === 'string' && v.length >= 5 && v.length <= 200;
 
 module.exports = function accounts(db, mail) {
   const r = express.Router(), opt = { httpOnly: true, secure: cfg.prod, sameSite: 'lax', path: '/' };
