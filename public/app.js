@@ -27,7 +27,7 @@ $('#lang').addEventListener('change', e => setLang(e.target.value));
 
 /* ---------- questions ---------- */
 let bank = null, topic = '', sets = {}, stats = {}; try { stats = JSON.parse(load('stats', '{}')); } catch { }
-const ALL = k => bank ? [...P[k].q, ...bank.q[k]] : P[k].q, TQ = q => D()?.q[q[0]] || (l === 'bn' && bank?.bn[q[0]]) || null;
+const ALL = k => bank ? [...P[k].q, ...bank.q[k]] : P[k].q, TQ = q => D()?.q[q[0]] || bank?.tr[l]?.[q[0]] || null;
 // With the pass, practice comes in sets of 20: questions not seen yet, then the ones answered wrongly.
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const makeSet = k => { const rank = q => stats[q[0]] === undefined ? 0 : stats[q[0]] ? 2 : 1; return shuffle(ALL(k).filter(q => !topic || q[1] === topic)).sort((a, b) => rank(a) - rank(b)).slice(0, 20); };

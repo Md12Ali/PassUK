@@ -57,7 +57,7 @@ ui: {
   "r6": "O singură plată. Nu se reînnoiește singur",
   "r7": "Ia accesul",
   "r8": "Accesul nu este încă în vânzare. Nu s-a încasat nimic.",
-  "r9": "Întrebările plătite sunt explicate în engleză, iar teoria și Life in the UK și în bengaleză.",
+  "r9": "Toate întrebările plătite sunt explicate în fiecare dintre cele șapte limbi.",
   "d1": "Un cont, un cursant, un dispozitiv",
   "d2": "Accesul merge pe un singur dispozitiv odată, ca progresul și contul să rămână ale tale.",
   "d3": "Te conectezi o dată și dispozitivul este ținut minte.",

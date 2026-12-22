@@ -57,7 +57,7 @@ ui: {
   "r6": "Jedna płatność. Nie odnawia się sama",
   "r7": "Kup karnet",
   "r8": "Karnet nie jest jeszcze w sprzedaży. Nic nie pobrano.",
-  "r9": "Płatne pytania są objaśnione po angielsku, a teoria i Life in the UK także po bengalsku.",
+  "r9": "Wszystkie płatne pytania są objaśnione w każdym z siedmiu języków.",
   "d1": "Jedno konto, jedna osoba, jedno urządzenie",
   "d2": "Karnet działa na jednym urządzeniu naraz, więc postępy i konto pozostają twoje.",
   "d3": "Zaloguj się raz, a urządzenie zostanie zapamiętane.",

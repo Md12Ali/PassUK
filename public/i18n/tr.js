@@ -51,7 +51,7 @@ ui: {
   "r6": "Tek ödeme. Kendiliğinden yenilenmez",
   "r7": "Geçişi al",
   "r8": "Geçiş henüz satışta değil. Hiçbir ücret alınmadı.",
-  "r9": "Ücretli soruların açıklaması İngilizcedir; teori ve Life in the UK ayrıca Bengalce açıklanır.",
+  "r9": "Ücretli soruların hepsi yedi dilin her birinde açıklanır.",
   "d1": "Bir hesap, bir öğrenci, bir cihaz",
   "d2": "Geçişiniz aynı anda tek cihazda çalışır. Böylece ilerlemeniz ve hesabınız size ait kalır.",
   "d3": "Bir kez giriş yapın, cihazınız hatırlanır.",

@@ -36,4 +36,4 @@ New, Blueprint, choose this repository. `render.yaml` sets up one free web servi
 
 ## Change the paid questions
 
-Edit the private files, then `BANK_KEY=... node server/build-bank.js <folder>` and commit `server/bank.enc`.
+Edit the private files (`tr/` holds the translations, one line per question), then `BANK_KEY=... node server/build-bank.js <folder>` and commit `server/bank.enc`.
