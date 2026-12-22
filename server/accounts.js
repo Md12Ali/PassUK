@@ -12,6 +12,8 @@ const goodPass = v => typeof v === 'string' && v.length >= 10 && v.length <= 200
 module.exports = function accounts(db, mail) {
   const r = express.Router(), opt = { httpOnly: true, secure: cfg.prod, sameSite: 'lax', path: '/' };
   const slow = rateLimit({ windowMs: 15 * 60e3, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'slow' } });
+  // Limits guessing at one account from many addresses: 15 tries in 15 minutes for each email address, per route.
+  const byEmail = rateLimit({ windowMs: 15 * 60e3, limit: 15, standardHeaders: true, legacyHeaders: false, message: { error: 'slow' }, skip: req => !email(req.body?.email), keyGenerator: req => req.path + ':' + email(req.body?.email) });
   let dummy; hash(rnd()).then(h => dummy = h);
   const has = u => cfg.freeAccess.includes(u.email) || !!u.access_until && new Date(u.access_until) > new Date();
   const show = u => ({ email: u.email, access: has(u), until: u.access_until });
@@ -32,7 +34,7 @@ module.exports = function accounts(db, mail) {
   }
   async function code(u, purpose, subject) {
     const n = String(crypto.randomInt(1e6)).padStart(6, '0');
-    await db.query('insert into codes (user_id, purpose, code, expires_at) values ($1, $2, $3, $4) on conflict (user_id, purpose) do update set code = $3, expires_at = $4, tries = 0', [u.id, purpose, sha(u.id + n), new Date(Date.now() + 15 * 60e3)]);
+    await db.query('insert into codes (user_id, purpose, code, expires_at) values ($1, $2, $3, $4) on conflict (user_id, purpose) do update set code = $3, expires_at = $4, tries = case when codes.expires_at < now() then 0 else codes.tries end', [u.id, purpose, sha(u.id + n), new Date(Date.now() + 15 * 60e3)]); // asking again does not give a fresh set of guesses
     await mail.send(u.email, subject, `Your PassUK code is ${n}\n\nIt works for 15 minutes. If you did not ask for it, you can ignore this email.`);
   }
   async function check(u, purpose, n) {
@@ -48,7 +50,7 @@ module.exports = function accounts(db, mail) {
     const u = (await db.query('insert into users (email, pass) values ($1, $2) on conflict do nothing returning *', [e, await hash(req.body.password)])).rows[0];
     if (!u) return fail(res, 409, 'exists'); await db.tx(c => open(req, res, u, c)); res.status(201).json({ user: show(u) });
   });
-  r.post('/login', slow, async (req, res) => {
+  r.post('/login', slow, byEmail, async (req, res) => {
     const e = email(req.body?.email), p = typeof req.body?.password === 'string' ? req.body.password.slice(0, 200) : '';
     const u = e && (await db.query('select * from users where email = $1', [e])).rows[0], ok = await same(p, u?.pass || dummy || await hash('x'));
     if (!u || !ok) return fail(res, 401, 'wrong');
@@ -60,8 +62,8 @@ module.exports = function accounts(db, mail) {
     await db.tx(async c => { if (other) await c.query('insert into moves (user_id) values ($1)', [u.id]); await open(req, res, u, c); }); res.json({ user: show(u) });
   });
   r.post('/logout', async (req, res) => { const t = cookies(req).pu_s; if (t) await db.query('delete from sessions where token = $1', [sha(t)]); res.clearCookie('pu_s', opt); res.json({ user: null }); });
-  r.post('/forgot', slow, async (req, res) => { if (!mail.on()) return fail(res, 503, 'nomail'); const e = email(req.body?.email), u = e && (await db.query('select * from users where email = $1', [e])).rows[0]; if (u) await code(u, 'reset', 'Reset your PassUK password'); res.json({ code: true }); });
-  r.post('/reset', slow, async (req, res) => {
+  r.post('/forgot', slow, byEmail, async (req, res) => { if (!mail.on()) return fail(res, 503, 'nomail'); const e = email(req.body?.email), u = e && (await db.query('select * from users where email = $1', [e])).rows[0]; if (u) await code(u, 'reset', 'Reset your PassUK password'); res.json({ code: true }); });
+  r.post('/reset', slow, byEmail, async (req, res) => {
     const e = email(req.body?.email); if (!goodPass(req.body?.password)) return fail(res, 400, 'password'); const u = e && (await db.query('select * from users where email = $1', [e])).rows[0];
     if (!u || !await check(u, 'reset', req.body.code)) return fail(res, 401, 'code'); await db.query('update users set pass = $2 where id = $1', [u.id, await hash(req.body.password)]); await db.tx(c => open(req, res, u, c)); res.json({ user: show(u) });
   });

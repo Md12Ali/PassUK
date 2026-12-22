@@ -43,7 +43,7 @@ test('progress, password reset, export and delete', async () => {
   assert.equal((await db.query('select count(*)::int n from users')).rows[0].n, 0); assert.equal((await db.query('select user_id from payments')).rows[0].user_id, null);
 });
 test('other sites cannot post, and free-access emails work', async () => {
-  const p = new Phone(); assert.equal((await p.go('POST', '/api/login', A, { origin: 'https://evil.example' })).s, 403); assert.equal((await p.go('POST', '/api/register', { email: 'free@test.example', password: 'long enough 2' })).d.user.access, true);
+  const p = new Phone(); assert.equal((await p.go('POST', '/api/login', A, { origin: 'https://evil.example' })).s, 403); assert.equal((await p.go('POST', '/api/login', A, { origin: 'not a url' })).s, 403); assert.equal((await p.go('POST', '/api/register', { email: 'free@test.example', password: 'long enough 2' })).d.user.access, true);
 });
 test('pages, languages and headers', async () => {
   const p = new Phone(); let r = await p.go('GET', '/ur/'); assert.match(r.d, /<html lang="ur" dir="rtl">/); assert.match(r.d, /noindex/); for (const [, src] of r.d.matchAll(/<(?:script[^>]* src|link rel="(?:manifest|apple-touch-icon)" href)="([^"]+)"/g)) { assert.match(src, /^\//, src + ' must be absolute, or it breaks on language pages'); assert.equal((await p.go('GET', src)).s, 200, src); } assert.match(r.d, /hreflang="pl" href="https:\/\/passuk.test\/pl\/"/); assert.match(r.h.get('content-security-policy'), /script-src 'self'/);
@@ -55,5 +55,16 @@ test('course pages, guides and contact open in both languages, and every link on
   for (const x of all) { const r = await p.go('GET', x); assert.equal(r.s, 200, x); assert.doesNotMatch(r.d, /undefined|NaN|\[object/, x); for (const [, h] of r.d.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) links.add(h); }
   for (const h of links) assert.equal((await p.go('GET', h)).s, 200, h); for (const x of ['/sw.js', '/manifest.webmanifest', '/icon-512.png']) assert.equal((await p.go('GET', x)).s, 200, x);
   assert.match((await p.go('GET', '/bn/')).d, /href="\/bn\/guides"/); assert.match((await p.go('GET', '/sitemap.xml')).d, /\/bn\/courses\/driving-theory</);
+});
+test('asking for a new code does not reset the guesses, and one email gets 15 login tries in 15 minutes', async () => {
+  mailOn = true; let k = 0; const ip = () => ({ 'x-forwarded-for': `10.7.${Math.floor(k / 250)}.${++k % 250 + 1}` }); // a new address each time, so only the per-email limit applies
+  const C = { email: 'carol@test.example', password: 'long enough 3' }, p = new Phone();
+  assert.equal((await p.go('POST', '/api/register', C, ip())).s, 201);
+  await p.go('POST', '/api/forgot', { email: C.email }, ip()); for (let i = 0; i < 5; i++) assert.equal((await p.go('POST', '/api/reset', { email: C.email, code: '000000', password: 'another long one' }, ip())).s, 401);
+  await p.go('POST', '/api/forgot', { email: C.email }, ip()); const real = sent.at(-1).match(/\d{6}/)[0];
+  assert.equal((await p.go('POST', '/api/reset', { email: C.email, code: real, password: 'another long one' }, ip())).s, 401, 'the real code must stop working after five wrong guesses');
+  const D = { email: 'dave@test.example', password: 'long enough 4' }; assert.equal((await p.go('POST', '/api/register', D, ip())).s, 201);
+  for (let i = 0; i < 15; i++) assert.equal((await p.go('POST', '/api/login', { email: D.email, password: 'wrong password 1' }, ip())).s, 401);
+  assert.equal((await p.go('POST', '/api/login', D, ip())).s, 429, 'the right password is also held back for a while');
 });
 test('the bank file only opens with its key', () => { const { seal, open } = require('../server/bank'), k = crypto.randomBytes(32).toString('base64'); assert.deepEqual(open(seal(bank, k), k), bank); assert.throws(() => open(seal(bank, k), crypto.randomBytes(32).toString('base64'))); });

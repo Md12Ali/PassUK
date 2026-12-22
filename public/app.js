@@ -201,7 +201,10 @@ $('#acc').addEventListener('submit', async e => {
   const keep = v('aem'); account(); if (keep && $('#aem')) $('#aem').value = keep; $('#acc input')?.focus({ preventScroll: true });
 });
 $('#sub').addEventListener('click', async () => {
-  const m = $('#msg'), put = k => { m.textContent = u(k); m.hidden = false; }; if (!cfg?.sale) return put('r8'); if (!me) { view = 'up'; account(); $('#account').scrollIntoView(); return; } if (me.access) return put('paidok'); if (!$('#consent').checked) return put('er_consent');
+  const m = $('#msg'), put = k => { m.textContent = u(k); m.hidden = false; };
+  // Sign up first, even before the pass is on sale, so the person can see the account step.
+  if (!me) { if (!cfg?.accounts) return put('er_off'); view = 'up'; account(); $('#account').scrollIntoView(); return; }
+  if (me.access) return put('paidok'); if (!cfg?.sale) return put('r8'); if (!$('#consent').checked) return put('er_consent');
   try { location.href = (await call('POST', 'checkout', { consent: true })).url; } catch { put('er_net'); }
 });
 if (!HOST) $$('.legal, .only').forEach(e => e.hidden = true); else {
