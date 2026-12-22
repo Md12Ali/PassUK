@@ -8,7 +8,7 @@ Open `index.html` in a browser. There is no build step.
 
 ## What works
 - Language switch, with translations under each English question
-- 15 free practice questions with explanations
+- 20 free practice questions with explanations
 - One animated practical lesson (turning left)
 - One free lesson in each course
 
