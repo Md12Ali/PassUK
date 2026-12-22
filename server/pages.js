@@ -13,7 +13,7 @@ const home = {};
 for (const l of LANGS) { // each language gets its own address, title and text, so search engines can find it
   const u = P.t[l]?.ui || {}, title = 'PassUK: ' + (u.h1 || pick('h1')), desc = u.h2 || pick('h2');
   home[l] = raw.replace('<html lang="en">', `<html lang="${l}" dir="${P.rtl.includes(l) ? 'rtl' : 'ltr'}">`).replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${at(l)}">${alt}<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${at(l)}"><meta name="passuk-server" content="${l}">${cfg.launched ? '' : '<meta name="robots" content="noindex">'}`)
-    .replace(/(<(\w+)[^>]*data-t="(\w+)"[^>]*>)([^<]*)(<\/\2>)/g, (m, a, _t, k, _x, z) => u[k] ? a + esc(u[k]) + z : m).replace(/(href)="(privacy|terms|refunds)"/g, '$1="/$2"').replace('<script src="/content.js">', EN_JSON + '<script src="/content.js">');
+    .replace(/(<(\w+)[^>]*data-t="(\w+)"[^>]*>)([^<]*)(<\/\2>)/g, (m, a, _t, k, _x, z) => u[k] ? a + esc(u[k]) + z : m).replace(/(href)="(privacy|terms|refunds)"/g, '$1="/$2"').replace(/<script src="(?!\/|https?:)/g, '<script src="/').replace('<script src="/content.js">', EN_JSON + '<script src="/content.js">');
 }
 const b = cfg.business, who = b.name ? `${esc(b.name)}, ${esc(b.address)}` : 'The business name and address will be added here before the pass goes on sale', mail = b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : 'the contact email that will be added here before launch';
 const price = '£' + (cfg.pence / 100).toFixed(2);
