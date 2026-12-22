@@ -33,7 +33,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.r
 const makeSet = k => { const rank = q => stats[q[0]] === undefined ? 0 : stats[q[0]] ? 2 : 1; return shuffle(ALL(k).filter(q => !topic || q[1] === topic)).sort((a, b) => rank(a) - rank(b)).slice(0, 20); };
 const Q = k => bank ? sets[k] ||= makeSet(k) : P[k].q;
 let syncing = 0; const note = (q, ok) => { stats[q[0]] = ok ? 1 : 0; save('stats', JSON.stringify(stats)); if (me) { clearTimeout(syncing); syncing = setTimeout(() => call('PUT', 'progress', stats).catch(() => { }), 1500); } };
-const qtext = q => q[3] || P.ui.signq, qtr = q => q[3] ? TQ(q)?.[0] : u('signq');
+const qtext = q => q[3] || P.ui.signq, qtr = q => q[3] && q[3] !== P.ui.signq ? TQ(q)?.[0] : u('signq');
 const optEn = (q, j) => q[3] ? q[4][j] : P.sign[q[4][j]], optTr = (q, j) => q[3] ? TQ(q)?.[1]?.[j] : D()?.sign[q[4][j]];
 const why = q => TQ(q)?.[2] || q[5], tname = (k, id) => D()?.n[id]?.[0] || P[k].topics.find(t => t[0] === id)[1];
 const SIGN = {
@@ -44,7 +44,9 @@ const SIGN = {
   crossroads: '<path fill="#fff" stroke="#c8202b" stroke-width="11" stroke-linejoin="round" d="M60 13 111 103H9z"/><path stroke="#16181a" stroke-width="10" d="M60 42v52M37 72h46"/>',
   closed: '<rect x="8" y="8" width="104" height="104" rx="10" fill="#16181a"/><path stroke="#ff3b3b" stroke-width="14" stroke-linecap="round" d="m32 32 56 56M88 32 32 88"/>'
 };
-const pic = q => q[6] ? `<svg class="signpic" viewBox="0 0 120 120" role="img" aria-label="Road sign" fill="none">${SIGN[q[6]]}</svg>` : '';
+const pic = q => PICTURES.signs[q[6]?.slice(2)] || q[6]?.includes(':') ? PICTURES.html(q[6], u) : q[6] ? `<svg class="signpic" viewBox="0 0 120 120" role="img" aria-label="Road sign" fill="none">${SIGN[q[6]]}</svg>` : '';
+// After the answer: what a listening clip said, and a picture or moving scene that explains it.
+const after = q => (q[6]?.startsWith('say:') ? PICTURES.html('said:' + q[6].slice(4), u) : '') + PICTURES.html(q[7] || PICTURES.free[q[0]], u);
 const ans = {}, pos = {}; for (const k of COURSES) { ans[k] = []; pos[k] = 0; }
 let mock = null, clock = 0, roadAt = {};
 const CAR = '<svg viewBox="0 0 52 28" aria-hidden="true"><path d="M4 5q22-6 40 0 5 3 5 9t-5 9q-18 6-40 0-3-9 0-18z" fill="#ffcb05"/><path d="M31 5.500q5 8.500 0 17l-5-2v-13zM10 6.500q-2 7.500 0 15l4-2v-11z" fill="#1d2a36"/></svg>';
@@ -61,14 +63,15 @@ function facts() {
   $('#examnote').textContent = D()?.note[c] || x.note; $('#mockgo').hidden = !x.mockMin || !!mock; if (x.mockMin) { const [n, m] = mockSize(); $('#mockgo').innerHTML = `${u('mock')}<small>${num(n)} ${u('qs').toLowerCase()}, ${num(m)} ${u('min')}</small>`; }
 }
 function draw() {
-  $('#tabs').innerHTML = COURSES.map(k => `<button type="button" id="tab-${k}" data-k="${k}" aria-pressed="${k === c}" ${mock ? 'disabled' : ''}>${u(P[k].key)}</button>`).join('');
+  $('#tabs').innerHTML = COURSES.map(k => `<button type="button" id="tab-${k}" data-k="${k}" aria-pressed="${k === c}" ${mock ? 'disabled' : ''}>${u(P[k].key)}${bank ? ` <bdi class="cnt">${num(ALL(k).length)}</bdi>` : ''}</button>`).join('');
   $('#practice').dataset.course = c; facts(); speaking(); const T = $('#topic'); T.hidden = !bank || !!mock; if (bank) { T.innerHTML = `<option value="">${u('allt')}</option>` + P[c].topics.map(x => `<option value="${x[0]}">${tname(c, x[0])}</option>`).join(''); T.value = topic; } if (mock) return drawMock();
   const qs = Q(c), i = pos[c], n = qs.length, a = ans[c];
   road(qs.map((q, j) => a[j] == null ? '' : a[j] === q[2] ? 'y' : 'n'), a.filter(v => v != null).length / n * 100, c);
   if (i >= n) return result(qs, a, false);
   const q = qs[i], p = a[i], d = p != null;
-  $('#q').innerHTML = `${pic(q)}<h3>${both(qtext(q), qtr(q))}</h3>${options(q, p, d)}${d ? `<div class="why" dir="auto"><strong>${u(p === q[2] ? 'ok' : 'no')}</strong>${why(q)}${l !== 'en' && c !== 'eng' && !TQ(q) ? `<small class="tr">${u('notr')}</small>` : ''}</div>` : ''}<div class="row">${d ? `<button type="button" class="btn go" id="next">${u(i === n - 1 ? 'done' : 'next')}</button>` : ''}${extras(q)}</div>`;
+  $('#q').innerHTML = `${pic(q)}<h3>${both(qtext(q), qtr(q))}</h3>${options(q, p, d)}${d ? `<div class="why" dir="auto"><strong>${u(p === q[2] ? 'ok' : 'no')}</strong>${why(q)}${l !== 'en' && c !== 'eng' && !TQ(q) ? `<small class="tr">${u('notr')}</small>` : ''}</div>${after(q)}` : ''}<div class="row">${d ? `<button type="button" class="btn go" id="next">${u(i === n - 1 ? 'done' : 'next')}</button>` : ''}${extras(q)}</div>`; PICTURES.settle($('#q'));
 }
+$('#q').addEventListener('click', e => { const s = e.target.closest('[data-scene]'), b = e.target.closest('[data-say]'); if (s) PICTURES.click(s, u); if (b) { const t = new SpeechSynthesisUtterance(b.dataset.say); t.lang = 'en-GB'; t.rate = .92; speechSynthesis.cancel(); speechSynthesis.speak(t); } });
 function drawMock() {
   const m = mock, n = m.qs.length, q = m.qs[m.i]; road(m.a.map(v => v == null ? '' : 'did'), m.i / n * 100, 'mock');
   $('#q').innerHTML = `<div class="clock"><span>${num(m.i + 1)} / ${num(n)}</span><span>${u('left')} <b id="clock" dir="ltr"></b></span></div>${pic(q)}<h3>${both(qtext(q), qtr(q))}</h3>${options(q, m.a[m.i], false)}<div class="row">${m.i ? `<button type="button" class="btn" id="back">${u('back')}</button>` : ''}<button type="button" class="btn go" id="mnext">${u(m.i === n - 1 ? 'done' : 'next')}</button><button type="button" class="btn quiet" id="leave">${u('leave')}</button></div>`; tock();

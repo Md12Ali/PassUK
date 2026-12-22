@@ -47,7 +47,7 @@ test('other sites cannot post, and free-access emails work', async () => {
 });
 test('pages, languages and headers', async () => {
   const p = new Phone(); let r = await p.go('GET', '/ur/'); assert.match(r.d, /<html lang="ur" dir="rtl">/); assert.match(r.d, /noindex/); assert.match(r.d, /hreflang="pl" href="https:\/\/passuk.test\/pl\/"/); assert.match(r.h.get('content-security-policy'), /script-src 'self'/);
-  assert.equal((await p.go('GET', '/bn')).h.get('location'), '/bn/'); for (const x of ['/', '/privacy', '/terms', '/refunds', '/app.js', '/world.js', '/vendor/three.min.js', '/healthz']) assert.equal((await p.go('GET', x)).s, 200, x);
+  assert.equal((await p.go('GET', '/bn')).h.get('location'), '/bn/'); for (const x of ['/', '/privacy', '/terms', '/refunds', '/app.js', '/world.js', '/pictures.js', '/vendor/three.min.js', '/healthz']) assert.equal((await p.go('GET', x)).s, 200, x);
   assert.match((await p.go('GET', '/privacy')).d, /Test Ltd/); for (const x of ['/nothing', '/server/bank.enc', '/package.json', '/constructor']) assert.equal((await p.go('GET', x)).s, 404, x); assert.match((await p.go('GET', '/robots.txt')).d, /Disallow: \/$/m);
 });
 test('the bank file only opens with its key', () => { const { seal, open } = require('../server/bank'), k = crypto.randomBytes(32).toString('base64'); assert.deepEqual(open(seal(bank, k), k), bank); assert.throws(() => open(seal(bank, k), crypto.randomBytes(32).toString('base64'))); });

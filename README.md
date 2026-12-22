@@ -2,7 +2,7 @@
 
 Practice for the UK driving theory test, the Life in the UK test and English B1/B2, explained in English, Bangla, Polish, Romanian, Urdu, Arabic and Turkish.
 
-- `public/` the site: plain HTML, CSS and JavaScript, no build step. `content.js` holds the free questions, `i18n/` the translations, `world.js` the 3D scenes.
+- `public/` the site: plain HTML, CSS and JavaScript, no build step. `content.js` holds the free questions, `i18n/` the translations, `world.js` the 3D scenes, `pictures.js` the road signs, moving road scenes, maps, timelines and listening clips used in questions.
 - `server/` Express: accounts, the 90-day pass, saved progress, language pages, legal pages.
 - `server/bank.enc` the paid questions, encrypted. The key and the readable files are not in this repository.
 
