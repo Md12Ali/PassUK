@@ -3,12 +3,14 @@
 'use strict';
 const P = window.PASSUK, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const load = (k, d) => { try { return localStorage.getItem('passuk-' + k) ?? d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem('passuk-' + k, v); } catch { } };
-const EN = {}; $$('[data-t]').forEach(e => EN[e.dataset.t] = e.textContent);
+const ROOT = new URL('.', document.currentScript.src).href, HOST = $('meta[name=passuk-server]');
+const EN = $('#en') ? JSON.parse($('#en').textContent) : {}; if (!$('#en')) $$('[data-t]').forEach(e => EN[e.dataset.t] = e.textContent);
 const COURSES = ['theory', 'life', 'eng'];
+let me = null, cfg = null, view = 'in', pending = null, say = ['', false];
 let l = 'en', c = load('course', 'theory'), show = load('tr', '1') === '1'; if (!COURSES.includes(c)) c = 'theory';
 
 /* ---------- language ---------- */
-const add = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.body.append(e); });
+const add = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = ROOT + src; e.onload = ok; e.onerror = no; document.body.append(e); });
 const D = () => P.t[l], u = k => D()?.ui[k] ?? EN[k] ?? P.ui[k] ?? k;
 const num = s => l === 'bn' ? String(s).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : String(s);
 const fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => num(o[k]));
@@ -17,15 +19,23 @@ async function setLang(k) {
   if (!P.langs[k]) k = 'en';
   if (k !== 'en' && !P.t[k]) { try { await add('i18n/' + k + '.js'); } catch { k = 'en'; } }
   l = k; save('lang', k); const h = document.documentElement; h.lang = k; h.dir = P.rtl.includes(k) ? 'rtl' : 'ltr'; $('#lang').value = k;
-  $$('[data-t]').forEach(e => e.textContent = u(e.dataset.t)); topics(); draw(); film(); stop(); hazardText(); words();
+  if (HOST) history.replaceState(null, '', (k === 'en' ? '/' : `/${k}/`) + location.search + location.hash);
+  $$('[data-t]').forEach(e => e.textContent = u(e.dataset.t)); topics(); draw(); film(); stop(); hazardText(); words(); account(); price();
 }
 $('#lang').innerHTML = Object.entries(P.langs).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
 $('#lang').addEventListener('change', e => setLang(e.target.value));
 
 /* ---------- questions ---------- */
-const Q = k => P[k].q, qtext = q => q[3] || P.ui.signq, qtr = q => q[3] ? D()?.q[q[0]]?.[0] : u('signq');
-const optEn = (q, j) => q[3] ? q[4][j] : P.sign[q[4][j]], optTr = (q, j) => q[3] ? D()?.q[q[0]]?.[1]?.[j] : D()?.sign[q[4][j]];
-const why = q => D()?.q[q[0]]?.[2] || q[5], tname = (k, id) => D()?.n[id]?.[0] || P[k].topics.find(t => t[0] === id)[1];
+let bank = null, topic = '', sets = {}, stats = {}; try { stats = JSON.parse(load('stats', '{}')); } catch { }
+const ALL = k => bank ? [...P[k].q, ...bank.q[k]] : P[k].q, TQ = q => D()?.q[q[0]] || (l === 'bn' && bank?.bn[q[0]]) || null;
+// With the pass, practice comes in sets of 20: questions not seen yet, then the ones answered wrongly.
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const makeSet = k => { const rank = q => stats[q[0]] === undefined ? 0 : stats[q[0]] ? 2 : 1; return shuffle(ALL(k).filter(q => !topic || q[1] === topic)).sort((a, b) => rank(a) - rank(b)).slice(0, 20); };
+const Q = k => bank ? sets[k] ||= makeSet(k) : P[k].q;
+let syncing = 0; const note = (q, ok) => { stats[q[0]] = ok ? 1 : 0; save('stats', JSON.stringify(stats)); if (me) { clearTimeout(syncing); syncing = setTimeout(() => call('PUT', 'progress', stats).catch(() => { }), 1500); } };
+const qtext = q => q[3] || P.ui.signq, qtr = q => q[3] ? TQ(q)?.[0] : u('signq');
+const optEn = (q, j) => q[3] ? q[4][j] : P.sign[q[4][j]], optTr = (q, j) => q[3] ? TQ(q)?.[1]?.[j] : D()?.sign[q[4][j]];
+const why = q => TQ(q)?.[2] || q[5], tname = (k, id) => D()?.n[id]?.[0] || P[k].topics.find(t => t[0] === id)[1];
 const SIGN = {
   noentry: '<circle cx="60" cy="60" r="57" fill="#c8202b"/><path fill="#fff" d="M22 49h76v22H22z"/>',
   national: '<circle cx="60" cy="60" r="56" fill="#fff" stroke="#8a8a86" stroke-width="2"/><path stroke="#16181a" stroke-width="17" d="M96 24 24 96"/>',
@@ -45,38 +55,40 @@ function road(cells, to, key) {
 }
 const options = (q, a, reveal) => `<div class="opts">${q[4].map((_, j) => `<button type="button" data-o="${j}" ${reveal ? 'disabled' : ''} aria-pressed="${a === j}" class="${reveal ? (j === q[2] ? 'y' : j === a ? 'n' : '') : a === j ? 'pick' : ''}"><b>${reveal && j === q[2] ? '✓' : reveal && j === a ? '✕' : 'ABC'[j]}</b><span>${both(optEn(q, j), optTr(q, j))}</span></button>`).join('')}</div>`;
 const extras = q => `${'speechSynthesis' in window ? `<button type="button" class="btn" id="hear">${u('hear')}</button>` : ''}${l !== 'en' && (q[3] ? qtr(q) : 1) ? `<label><input type="checkbox" id="showtr" ${show ? 'checked' : ''}>${u('show')}</label>` : ''}`;
+const mockSize = () => bank && c === 'theory' ? [50, 57] : [Math.min(24, P[c].q.length), P[c].mockMin];
 function facts() {
   const x = P[c]; $('#exam').innerHTML = x.exam.map(([k, v, m]) => `<div><dt>${u(k)}</dt><dd>${P.ui[v] ? u(v) : /^[A-Z]/.test(v) ? v : `<bdi>${num(v)}</bdi>`}${m ? ' ' + u(m) : ''}</dd></div>`).join('');
-  $('#examnote').textContent = D()?.note[c] || x.note; $('#mockgo').hidden = !x.mockMin || !!mock; if (x.mockMin) $('#mockgo').innerHTML = `${u('mock')}<small>${num(Q(c).length)} ${u('qs').toLowerCase()}, ${num(x.mockMin)} ${u('min')}</small>`;
+  $('#examnote').textContent = D()?.note[c] || x.note; $('#mockgo').hidden = !x.mockMin || !!mock; if (x.mockMin) { const [n, m] = mockSize(); $('#mockgo').innerHTML = `${u('mock')}<small>${num(n)} ${u('qs').toLowerCase()}, ${num(m)} ${u('min')}</small>`; }
 }
 function draw() {
   $('#tabs').innerHTML = COURSES.map(k => `<button type="button" id="tab-${k}" data-k="${k}" aria-pressed="${k === c}" ${mock ? 'disabled' : ''}>${u(P[k].key)}</button>`).join('');
-  $('#practice').dataset.course = c; facts(); if (mock) return drawMock();
+  $('#practice').dataset.course = c; facts(); speaking(); const T = $('#topic'); T.hidden = !bank || !!mock; if (bank) { T.innerHTML = `<option value="">${u('allt')}</option>` + P[c].topics.map(x => `<option value="${x[0]}">${tname(c, x[0])}</option>`).join(''); T.value = topic; } if (mock) return drawMock();
   const qs = Q(c), i = pos[c], n = qs.length, a = ans[c];
   road(qs.map((q, j) => a[j] == null ? '' : a[j] === q[2] ? 'y' : 'n'), a.filter(v => v != null).length / n * 100, c);
   if (i >= n) return result(qs, a, false);
   const q = qs[i], p = a[i], d = p != null;
-  $('#q').innerHTML = `${pic(q)}<h3>${both(qtext(q), qtr(q))}</h3>${options(q, p, d)}${d ? `<div class="why" dir="auto"><strong>${u(p === q[2] ? 'ok' : 'no')}</strong>${why(q)}</div>` : ''}<div class="row">${d ? `<button type="button" class="btn go" id="next">${u(i === n - 1 ? 'done' : 'next')}</button>` : ''}${extras(q)}</div>`;
+  $('#q').innerHTML = `${pic(q)}<h3>${both(qtext(q), qtr(q))}</h3>${options(q, p, d)}${d ? `<div class="why" dir="auto"><strong>${u(p === q[2] ? 'ok' : 'no')}</strong>${why(q)}${l !== 'en' && c !== 'eng' && !TQ(q) ? `<small class="tr">${u('notr')}</small>` : ''}</div>` : ''}<div class="row">${d ? `<button type="button" class="btn go" id="next">${u(i === n - 1 ? 'done' : 'next')}</button>` : ''}${extras(q)}</div>`;
 }
 function drawMock() {
   const m = mock, n = m.qs.length, q = m.qs[m.i]; road(m.a.map(v => v == null ? '' : 'did'), m.i / n * 100, 'mock');
   $('#q').innerHTML = `<div class="clock"><span>${num(m.i + 1)} / ${num(n)}</span><span>${u('left')} <b id="clock" dir="ltr"></b></span></div>${pic(q)}<h3>${both(qtext(q), qtr(q))}</h3>${options(q, m.a[m.i], false)}<div class="row">${m.i ? `<button type="button" class="btn" id="back">${u('back')}</button>` : ''}<button type="button" class="btn go" id="mnext">${u(m.i === n - 1 ? 'done' : 'next')}</button><button type="button" class="btn quiet" id="leave">${u('leave')}</button></div>`; tock();
 }
 const tock = () => { if (!mock) return; const s = Math.max(0, Math.round((mock.end - Date.now()) / 1000)), e = $('#clock'); if (e) e.textContent = num(`${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`); if (!s) finish(); };
-function begin() { const qs = [...Q(c)]; for (let i = qs.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [qs[i], qs[j]] = [qs[j], qs[i]]; } mock = { qs, a: qs.map(() => null), i: 0, end: Date.now() + P[c].mockMin * 6e4 }; clock = setInterval(tock, 500); draw(); $('#practice').scrollIntoView(); }
-function finish() { const m = mock; clearInterval(clock); mock = null; pos[c] = 0; ans[c] = []; draw(); road(m.qs.map((q, j) => m.a[j] === q[2] ? 'y' : 'n'), 100, 'done'); result(m.qs, m.a, true); }
+function begin() { const [n, min] = mockSize(), qs = shuffle([...ALL(c)]).slice(0, n); mock = { qs, a: qs.map(() => null), i: 0, end: Date.now() + min * 6e4 }; clock = setInterval(tock, 500); draw(); $('#practice').scrollIntoView(); }
+function finish() { const m = mock; clearInterval(clock); mock = null; m.qs.forEach((q, j) => m.a[j] != null && note(q, m.a[j] === q[2])); pos[c] = 0; ans[c] = []; sets = {}; draw(); road(m.qs.map((q, j) => m.a[j] === q[2] ? 'y' : 'n'), 100, 'done'); result(m.qs, m.a, true); }
 function result(qs, a, real) {
   const n = qs.length, bad = qs.filter((q, j) => a[j] !== q[2]), s = n - bad.length, need = Math.ceil(P[c].pass * n - 1e-9), weak = [...new Set(bad.map(q => q[1]))];
-  $('#q').innerHTML = `<h3>${fill(u('score'), { s, t: n })}</h3>${real ? `<p class="verdict ${s >= need ? 'y' : 'n'}">${u(s >= need ? 'passed' : 'failed')} <span dir="ltr">(${num(need)} / ${num(n)})</span></p>` : ''}${weak.length ? `<h4>${u('weak')}</h4><ul class="weak">${weak.map(t => `<li>${tname(c, t)}</li>`).join('')}</ul>` : ''}${real && bad.length ? `<details class="bad"><summary>${u('review')}</summary>${bad.map(q => `<div><p>${both(qtext(q), qtr(q))}</p><p class="right"><b>✓</b> <span>${both(optEn(q, q[2]), optTr(q, q[2]))}</span></p><p dir="auto">${why(q)}</p></div>`).join('')}</details>` : ''}<div class="row"><button type="button" class="btn" id="again">${u('again')}</button><a class="btn go" href="#pricing">${u('full')}</a></div>`;
+  $('#q').innerHTML = `<h3>${fill(u('score'), { s, t: n })}</h3>${real ? `<p class="verdict ${s >= need ? 'y' : 'n'}">${u(s >= need ? 'passed' : 'failed')} <span dir="ltr">(${num(need)} / ${num(n)})</span></p>` : ''}${weak.length ? `<h4>${u('weak')}</h4><ul class="weak">${weak.map(t => `<li>${tname(c, t)}</li>`).join('')}</ul>` : ''}${real && bad.length ? `<details class="bad"><summary>${u('review')}</summary>${bad.map(q => `<div><p>${both(qtext(q), qtr(q))}</p><p class="right"><b>✓</b> <span>${both(optEn(q, q[2]), optTr(q, q[2]))}</span></p><p dir="auto">${why(q)}</p></div>`).join('')}</details>` : ''}<div class="row"><button type="button" class="btn" id="again">${u(bank ? 'newset' : 'again')}</button>${bank ? '' : `<a class="btn go" href="#pricing">${u('full')}</a>`}</div>`;
 }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.k); $('#tab-' + c).focus(); } });
-const pick = k => { if (mock) finish(); c = k; save('course', k); draw(); };
+const pick = k => { if (mock) finish(); c = k; topic = ''; sets = {}; for (const x of COURSES) { if (bank) { ans[x] = []; pos[x] = 0; } } save('course', k); draw(); };
+$('#topic').addEventListener('change', e => { topic = e.target.value; sets[c] = null; ans[c] = []; pos[c] = 0; draw(); });
 $$('.board a[data-c]').forEach(a => a.addEventListener('click', () => pick(a.dataset.c)));
 $('#mockgo').addEventListener('click', begin);
 $('#q').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const id = b.id;
-  if (b.dataset.o) { if (mock) { mock.a[mock.i] = +b.dataset.o; drawMock(); } else { ans[c][pos[c]] = +b.dataset.o; draw(); } ($('#next') || $('#mnext'))?.focus({ preventScroll: true }); }
-  else if (id === 'next') { pos[c]++; draw(); } else if (id === 'again') { ans[c] = []; pos[c] = 0; draw(); }
+  if (b.dataset.o) { if (mock) { mock.a[mock.i] = +b.dataset.o; drawMock(); } else { const q = Q(c)[pos[c]]; ans[c][pos[c]] = +b.dataset.o; note(q, +b.dataset.o === q[2]); draw(); } ($('#next') || $('#mnext'))?.focus({ preventScroll: true }); }
+  else if (id === 'next') { pos[c]++; draw(); } else if (id === 'again') { sets[c] = null; ans[c] = []; pos[c] = 0; draw(); }
   else if (id === 'mnext') { if (mock.i === mock.qs.length - 1) finish(); else { mock.i++; drawMock(); } } else if (id === 'back') { mock.i--; drawMock(); } else if (id === 'leave') finish();
   else if (id === 'hear') { const q = mock ? mock.qs[mock.i] : Q(c)[pos[c]], s = new SpeechSynthesisUtterance(qtext(q).replace('___', 'blank') + ' … ' + q[4].map((_, j) => optEn(q, j)).join('. ')); s.lang = 'en-GB'; s.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(s); }
 });
@@ -131,11 +143,57 @@ $('#play').addEventListener('click', () => { if (!on && now >= END) now = 0; run
 $('#stepsv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { now = AT[b.dataset.i] + .01; frame(); run(true); } });
 
 /* ---------- the rest ---------- */
-$('#sub').addEventListener('click', () => $('#msg').hidden = false);
+/* account and pass */
+async function call(method, path, body) { const x = await fetch('/api/' + path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) }); const d = await x.json().catch(() => ({})); if (!x.ok) throw d.error || 'net'; return d; }
+const price = () => { if (cfg) $('#cost').textContent = '£' + (cfg.pence / 100).toFixed(2); $('#agree').hidden = !(cfg?.sale && me && !me.access); };
+const day = d => new Intl.DateTimeFormat(l === 'en' ? 'en-GB' : l, { dateStyle: 'long' }).format(new Date(d));
+function account() {
+  const e = $('#acc'), f = (id, k, type, auto) => `<label for="${id}">${u(k)}<input id="${id}" type="${type}" autocomplete="${auto}" ${type === 'email' ? 'inputmode="email"' : ''} required></label>`; const m = $('#amsg'); m.textContent = say[0] && u(say[0]); m.className = say[1] ? 'bad' : '';
+  if (!cfg?.accounts) { e.innerHTML = `<p class="sub soft">${u('er_off')}</p>`; return; }
+  if (me) { e.innerHTML = `<p class="sub"><bdi>${me.email.replace(/[<>&"]/g, '')}</bdi></p><p class="sub"><b>${me.access ? me.until ? fill(u('act'), { d: day(me.until) }) : u('paidok') : u('noa')}</b></p><div class="row" style="margin-top:18px">${me.access ? '' : `<a class="btn go" href="#pricing">${u('r7')}</a>`}<button type="button" class="btn" data-a="out">${u('so')}</button></div><details><summary>${u('mine')}</summary><div class="row" style="margin-top:12px"><a class="btn" href="/api/export" download>${u('ex')}</a></div><form data-f="del">${f('dpw', 'sure', 'password', 'current-password')}<button class="btn">${u('del')}</button></form></details>`; return; }
+  const V = { in: ['si', f('aem', 'em', 'email', 'username') + f('apw', 'pw', 'password', 'current-password')], up: ['su', f('aem', 'em', 'email', 'username') + f('apw', 'pw', 'password', 'new-password')], move: ['si', f('acd', 'cd', 'text', 'one-time-code')], ask: ['go', f('aem', 'em', 'email', 'username')], reset: ['sv', f('acd', 'cd', 'text', 'one-time-code') + f('apw', 'np', 'password', 'new-password')] }[view];
+  e.innerHTML = `<form data-f="${view}">${V[1]}<div class="row"><button class="btn go">${u(V[0])}</button>${view === 'in' ? `<button type="button" class="btn quiet" data-a="up">${u('su')}</button>${cfg.reset ? `<button type="button" class="btn quiet" data-a="ask">${u('fg')}</button>` : ''}` : `<button type="button" class="btn quiet" data-a="in">${u('back')}</button>`}</div></form>`;
+}
+const tell = (k = '', bad = false) => { say = [k, bad]; };
+async function enter(d) { me = d.user; pending = null; view = 'in'; tell(); await full(); account(); price(); draw(); }
+async function full() {
+  if (!me) { bank = null; sets = {}; return; } const mine = await call('GET', 'progress').catch(() => ({})); stats = { ...stats, ...mine }; save('stats', JSON.stringify(stats));
+  if (me.access) bank = await call('GET', 'bank').catch(() => null); sets = {}; for (const k of COURSES) { ans[k] = []; pos[k] = 0; }
+}
+$('#acc').addEventListener('click', async e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; if (a === 'out') { await call('POST', 'logout', {}).catch(() => { }); await enter({ user: null }); } else { view = a; tell(); account(); } });
+$('#acc').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target.dataset.f, v = id => $('#' + id)?.value, b = e.target.querySelector('button'); b.disabled = true; tell();
+  try {
+    if (f === 'in' || f === 'up') pending = { email: v('aem'), password: v('apw') };
+    if (f === 'in' || f === 'move') { const d = await call('POST', 'login', { ...pending, code: v('acd') }); if (d.code) { view = 'move'; tell('sent'); } else await enter(d); }
+    if (f === 'up') await enter(await call('POST', 'register', pending));
+    if (f === 'ask') { pending = { email: v('aem') }; await call('POST', 'forgot', pending); view = 'reset'; tell('sent'); }
+    if (f === 'reset') await enter(await call('POST', 'reset', { ...pending, code: v('acd'), password: v('apw') }));
+    if (f === 'del') await enter(await call('DELETE', 'account', { password: v('dpw') }));
+  } catch (x) { tell(P.ui['er_' + x] ? 'er_' + x : 'er_net', true); }
+  const keep = v('aem'); account(); if (keep && $('#aem')) $('#aem').value = keep; $('#acc input')?.focus({ preventScroll: true });
+});
+$('#sub').addEventListener('click', async () => {
+  const m = $('#msg'), put = k => { m.textContent = u(k); m.hidden = false; }; if (!cfg?.sale) return put('r8'); if (!me) { view = 'up'; account(); $('#account').scrollIntoView(); return; } if (me.access) return put('paidok'); if (!$('#consent').checked) return put('er_consent');
+  try { location.href = (await call('POST', 'checkout', { consent: true })).url; } catch { put('er_net'); }
+});
+if (!HOST) $('.legal').hidden = true;
+async function boot() {
+  try { cfg = await call('GET', 'config'); if (typeof cfg.pence !== 'number') cfg = null; } catch { cfg = null; } if (cfg?.accounts) me = (await call('GET', 'me').catch(() => ({}))).user || null;
+  if (me && new URLSearchParams(location.search).has('paid')) { tell('waitp'); account(); for (let i = 0; i < 12 && !me.access; i++) { await new Promise(r => setTimeout(r, 1500)); me = (await call('GET', 'me').catch(() => ({}))).user || me; } tell(me.access ? 'paidok' : 'waitp'); history.replaceState(null, '', location.pathname + '#account'); }
+  if (me) { await full(); draw(); } account(); price();
+}
+
+/* speaking tasks, with the pass */
+let talk = 0; function speaking() {
+  const e = $('#speak'); e.hidden = !(bank && c === 'eng'); if (e.hidden || mock) { e.innerHTML = ''; return; } if (e.dataset.l === l && e.innerHTML) return; e.dataset.l = l;
+  e.innerHTML = `<h2>${u('spk')}</h2><p class="sub soft">${u('spk2')}</p><div class="spk">${bank.speaking.map(([lv, t, q, p, ph]) => `<details><summary lang="en" dir="ltr"><span class="lv">${lv}</span>${t}</summary><div lang="en" dir="ltr"><p><b>${q}</b></p><ul>${p.map(x => `<li>${x}</li>`).join('')}</ul><p>${ph.map(x => `“${x}”`).join(' ')}</p><button type="button" class="btn" data-talk>${u('two')}</button></div></details>`).join('')}</div>`;
+}
+$('#speak').addEventListener('click', e => { const b = e.target.closest('[data-talk]'); if (!b) return; clearInterval(talk); $$('[data-talk]').forEach(x => x.textContent = u('two')); const end = Date.now() + 12e4, go = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); b.textContent = num(`${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`); if (!s) { clearInterval(talk); b.textContent = u('two'); } }; go(); talk = setInterval(go, 500); });
 $('#menu').addEventListener('click', e => { const o = $('header').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); }); $('nav').addEventListener('click', () => { $('header').classList.remove('open'); $('#menu').setAttribute('aria-expanded', false); });
 const words = () => window.PassUK3D?.journey?.words([u('c1'), u('c2'), u('c3')], ['How are you?', u('reply')]);
 document.addEventListener('passuk3d', () => { frame(); });
-setLang(load('lang', 'en'));
+setLang(HOST && HOST.content !== 'en' ? HOST.content : load('lang', 'en')).then(boot);
 const faces = ['800 40px "Anek Bangla"', '600 40px "Anek Bangla"'].flatMap(f => ['A', 'অ', 'ş', 'ع'].map(t => document.fonts.load(f + ',"Vazirmatn Variable"', t)));
 Promise.race([Promise.all(faces).catch(() => { }), new Promise(r => setTimeout(r, 2500))]).then(() => add('vendor/three.min.js')).then(() => add('world.js')).catch(() => { }).then(() => { if (!window.PassUK3D?.journey) document.documentElement.classList.add('no3d'); words(); film(); });
 })();

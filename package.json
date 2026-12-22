@@ -1,0 +1,22 @@
+{
+  "name": "passuk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UK test preparation: driving theory, Life in the UK, English B1/B2",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "compression": "^1.8.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.0.0",
+    "pg": "^8.16.0",
+    "stripe": "^23.0.0"
+  }
+}
