@@ -15,7 +15,8 @@ module.exports = function build({ db, bank, stripe, mail }) {
   const api = express.Router();
   api.use((req, res, next) => { // changes must come from our own pages
     res.set('cache-control', 'no-store'); if (['GET', 'HEAD'].includes(req.method)) return next();
-    const o = req.headers.origin; if (!req.is('application/json') || (o && new URL(o).host !== req.headers.host)) return res.status(403).json({ error: 'origin' }); next();
+    const o = req.headers.origin, same = o && (() => { try { return new URL(o).host === req.headers.host; } catch { return false; } })(); // a malformed Origin is refused, not a server error
+    if (!req.is('application/json') || (o && !same)) return res.status(403).json({ error: 'origin' }); next();
   }, express.json({ limit: '64kb' }));
   api.get('/config', (req, res) => res.json({ accounts: !!db, reset: mail.on(), sale, pence: cfg.pence, days: cfg.days, count: bank ? Object.values(bank.q).reduce((n, q) => n + q.length, 0) : 0 }));
   api.get('/bank', acc.need, acc.paid, (req, res) => bank ? res.json(bank) : res.status(503).json({ error: 'off' }));
