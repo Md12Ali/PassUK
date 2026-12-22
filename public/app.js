@@ -27,35 +27,31 @@ $('#lang').addEventListener('change', e => setLang(e.target.value));
 
 /* ---------- questions ---------- */
 let bank = null, topic = '', sets = {}, stats = {}; try { stats = JSON.parse(load('stats', '{}')); } catch { }
-const ALL = k => bank ? [...P[k].q, ...bank.q[k]] : P[k].q, TQ = q => D()?.q[q[0]] || bank?.tr[l]?.[q[0]] || null;
+const ALL = k => bank ? [...P[k].q, ...bank.q[k]] : P[k].q, TQ = q => D()?.q[q[0]] || bank?.tr[l]?.[q[0]] || framed(q);
+// Generated questions carry a template and its detail, so the question is translated here and the detail stays in English, as in the exam.
+const framed = q => { if (l === 'en' || !q[9]) return null; const [t, x] = q[9], f = u('t_' + t); return f === P.ui['t_' + t] ? null : [fill(f, { x: x ?? '' }), t === 'tf' ? [u('tt'), u('ff')] : q[4][0] === 'True' ? [u('tt'), u('ff')] : 0, bank.fb[l === 'bn' ? q[8] : ''] || 0]; };
+const group = q => q[8] || q[0], onePer = a => { const seen = new Set(); return a.filter(q => !seen.has(group(q)) && seen.add(group(q))); };
 // With the pass, practice comes in sets of 20: questions not seen yet, then the ones answered wrongly.
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const makeSet = k => { const rank = q => stats[q[0]] === undefined ? 0 : stats[q[0]] ? 2 : 1; return shuffle(ALL(k).filter(q => !topic || q[1] === topic)).sort((a, b) => rank(a) - rank(b)).slice(0, 20); };
-const Q = k => bank ? sets[k] ||= makeSet(k) : P[k].q;
+const makeSet = k => { const rank = q => stats[q[0]] === undefined ? 0 : stats[q[0]] ? 2 : 1; const r = shuffle(ALL(k).filter(q => !topic || q[1] === topic)).sort((a, b) => rank(a) - rank(b)); return onePer(r).slice(0, 20); };
+const Q = k => sets[k] ||= bank ? makeSet(k) : P[k].q;
 let syncing = 0; const note = (q, ok) => { stats[q[0]] = ok ? 1 : 0; save('stats', JSON.stringify(stats)); if (me) { clearTimeout(syncing); syncing = setTimeout(() => call('PUT', 'progress', stats).catch(() => { }), 1500); } };
 const qtext = q => q[3] || P.ui.signq, qtr = q => q[3] && q[3] !== P.ui.signq ? TQ(q)?.[0] : u('signq');
 const optEn = (q, j) => q[3] ? q[4][j] : P.sign[q[4][j]], optTr = (q, j) => q[3] ? TQ(q)?.[1]?.[j] : D()?.sign[q[4][j]];
 const why = q => TQ(q)?.[2] || q[5], tname = (k, id) => D()?.n[id]?.[0] || P[k].topics.find(t => t[0] === id)[1];
-const SIGN = {
-  noentry: '<circle cx="60" cy="60" r="57" fill="#c8202b"/><path fill="#fff" d="M22 49h76v22H22z"/>',
-  national: '<circle cx="60" cy="60" r="56" fill="#fff" stroke="#8a8a86" stroke-width="2"/><path stroke="#16181a" stroke-width="17" d="M96 24 24 96"/>',
-  nowait: '<circle cx="60" cy="60" r="51" fill="#24539b" stroke="#c8202b" stroke-width="12"/><path stroke="#c8202b" stroke-width="11" d="m26 26 68 68"/>',
-  nostop: '<circle cx="60" cy="60" r="51" fill="#24539b" stroke="#c8202b" stroke-width="12"/><path stroke="#c8202b" stroke-width="11" d="m26 26 68 68M94 26 26 94"/>',
-  crossroads: '<path fill="#fff" stroke="#c8202b" stroke-width="11" stroke-linejoin="round" d="M60 13 111 103H9z"/><path stroke="#16181a" stroke-width="10" d="M60 42v52M37 72h46"/>',
-  closed: '<rect x="8" y="8" width="104" height="104" rx="10" fill="#16181a"/><path stroke="#ff3b3b" stroke-width="14" stroke-linecap="round" d="m32 32 56 56M88 32 32 88"/>'
-};
-const pic = q => PICTURES.signs[q[6]?.slice(2)] || q[6]?.includes(':') ? PICTURES.html(q[6], u) : q[6] ? `<svg class="signpic" viewBox="0 0 120 120" role="img" aria-label="Road sign" fill="none">${SIGN[q[6]]}</svg>` : '';
+const pic = q => !q[6] ? '' : PICTURES.html(q[6].includes(':') ? q[6] : 's:' + q[6], u);
+const opt = (q, j) => /^s:/.test(optEn(q, j)) ? PICTURES.html(optEn(q, j), u) : both(optEn(q, j), optTr(q, j));
 // After the answer: what a listening clip said, and a picture or moving scene that explains it.
 const after = q => (q[6]?.startsWith('say:') ? PICTURES.html('said:' + q[6].slice(4), u) : '') + PICTURES.html(q[7] || PICTURES.free[q[0]], u);
 const ans = {}, pos = {}; for (const k of COURSES) { ans[k] = []; pos[k] = 0; }
-let mock = null, clock = 0, roadAt = {};
+let reading = false, les = null, mock = null, clock = 0, roadAt = {};
 const CAR = '<svg viewBox="0 0 52 28" aria-hidden="true"><path d="M4 5q22-6 40 0 5 3 5 9t-5 9q-18 6-40 0-3-9 0-18z" fill="#ffcb05"/><path d="M31 5.500q5 8.500 0 17l-5-2v-13zM10 6.500q-2 7.500 0 15l4-2v-11z" fill="#1d2a36"/></svg>';
 function road(cells, to, key) {
   $('#steps').innerHTML = cells.map(k => `<i class="${k}"></i>`).join('') + CAR; const car = $('#steps svg');
   car.style.left = (roadAt.key === key ? roadAt.to : to) + '%'; car.style.setProperty('--x', to > 92 ? '-110%' : '6px'); roadAt = { key, to };
   requestAnimationFrame(() => requestAnimationFrame(() => car.style.left = to + '%'));
 }
-const options = (q, a, reveal) => `<div class="opts">${q[4].map((_, j) => `<button type="button" data-o="${j}" ${reveal ? 'disabled' : ''} aria-pressed="${a === j}" class="${reveal ? (j === q[2] ? 'y' : j === a ? 'n' : '') : a === j ? 'pick' : ''}"><b>${reveal && j === q[2] ? '✓' : reveal && j === a ? '✕' : 'ABC'[j]}</b><span>${both(optEn(q, j), optTr(q, j))}</span></button>`).join('')}</div>`;
+const options = (q, a, reveal) => `<div class="opts">${q[4].map((_, j) => `<button type="button" data-o="${j}" ${reveal ? 'disabled' : ''} aria-pressed="${a === j}" class="${reveal ? (j === q[2] ? 'y' : j === a ? 'n' : '') : a === j ? 'pick' : ''}"><b>${reveal && j === q[2] ? '✓' : reveal && j === a ? '✕' : 'ABC'[j]}</b><span>${opt(q, j)}</span></button>`).join('')}</div>`;
 const extras = q => `${'speechSynthesis' in window ? `<button type="button" class="btn" id="hear">${u('hear')}</button>` : ''}${l !== 'en' && (q[3] ? qtr(q) : 1) ? `<label><input type="checkbox" id="showtr" ${show ? 'checked' : ''}>${u('show')}</label>` : ''}`;
 const mockSize = () => bank && c === 'theory' ? [50, 57] : [Math.min(24, P[c].q.length), P[c].mockMin];
 function facts() {
@@ -64,10 +60,10 @@ function facts() {
 }
 function draw() {
   $('#tabs').innerHTML = COURSES.map(k => `<button type="button" id="tab-${k}" data-k="${k}" aria-pressed="${k === c}" ${mock ? 'disabled' : ''}>${u(P[k].key)}${bank ? ` <bdi class="cnt">${num(ALL(k).length)}</bdi>` : ''}</button>`).join('');
-  $('#practice').dataset.course = c; facts(); speaking(); const T = $('#topic'); T.hidden = !bank || !!mock; if (bank) { T.innerHTML = `<option value="">${u('allt')}</option>` + P[c].topics.map(x => `<option value="${x[0]}">${tname(c, x[0])}</option>`).join(''); T.value = topic; } if (mock) return drawMock();
+  $('#practice').dataset.course = c; $('#mode').innerHTML = ['pm', 'rc'].map(k => `<button type="button" data-m="${k}" aria-pressed="${(k === 'rc') === reading}" ${mock ? 'disabled' : ''}>${u(k)}</button>`).join(''); facts(); speaking(); const T = $('#topic'); T.hidden = !bank || !!mock || reading; if (bank) { T.innerHTML = `<option value="">${u('allt')}</option>` + P[c].topics.map(x => `<option value="${x[0]}">${tname(c, x[0])}</option>`).join(''); T.value = topic; } if (mock) return drawMock(); $('#steps').hidden = reading && !(les && les.quiz); if (reading && !(les && les.quiz)) return les ? drawLesson() : drawLessons();
   const qs = Q(c), i = pos[c], n = qs.length, a = ans[c];
   road(qs.map((q, j) => a[j] == null ? '' : a[j] === q[2] ? 'y' : 'n'), a.filter(v => v != null).length / n * 100, c);
-  if (i >= n) return result(qs, a, false);
+  if (i >= n) return les ? lessonEnd(qs, a) : result(qs, a, false);
   const q = qs[i], p = a[i], d = p != null;
   $('#q').innerHTML = `${pic(q)}<h3>${both(qtext(q), qtr(q))}</h3>${options(q, p, d)}${d ? `<div class="why" dir="auto"><strong>${u(p === q[2] ? 'ok' : 'no')}</strong>${why(q)}${l !== 'en' && c !== 'eng' && !TQ(q) ? `<small class="tr">${u('notr')}</small>` : ''}</div>${after(q)}` : ''}<div class="row">${d ? `<button type="button" class="btn go" id="next">${u(i === n - 1 ? 'done' : 'next')}</button>` : ''}${extras(q)}</div>`; PICTURES.settle($('#q'));
 }
@@ -77,14 +73,42 @@ function drawMock() {
   $('#q').innerHTML = `<div class="clock"><span>${num(m.i + 1)} / ${num(n)}</span><span>${u('left')} <b id="clock" dir="ltr"></b></span></div>${pic(q)}<h3>${both(qtext(q), qtr(q))}</h3>${options(q, m.a[m.i], false)}<div class="row">${m.i ? `<button type="button" class="btn" id="back">${u('back')}</button>` : ''}<button type="button" class="btn go" id="mnext">${u(m.i === n - 1 ? 'done' : 'next')}</button><button type="button" class="btn quiet" id="leave">${u('leave')}</button></div>`; tock();
 }
 const tock = () => { if (!mock) return; const s = Math.max(0, Math.round((mock.end - Date.now()) / 1000)), e = $('#clock'); if (e) e.textContent = num(`${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`); if (!s) finish(); };
-function begin() { const [n, min] = mockSize(), qs = shuffle([...ALL(c)]).slice(0, n); mock = { qs, a: qs.map(() => null), i: 0, end: Date.now() + min * 6e4 }; clock = setInterval(tock, 500); draw(); $('#practice').scrollIntoView(); }
+function begin() { const [n, min] = mockSize(), qs = onePer(shuffle([...ALL(c)])).slice(0, n); reading = false; les = null; mock = { qs, a: qs.map(() => null), i: 0, end: Date.now() + min * 6e4 }; clock = setInterval(tock, 500); draw(); $('#practice').scrollIntoView(); }
 function finish() { const m = mock; clearInterval(clock); mock = null; m.qs.forEach((q, j) => m.a[j] != null && note(q, m.a[j] === q[2])); pos[c] = 0; ans[c] = []; sets = {}; draw(); road(m.qs.map((q, j) => m.a[j] === q[2] ? 'y' : 'n'), 100, 'done'); result(m.qs, m.a, true); }
 function result(qs, a, real) {
   const n = qs.length, bad = qs.filter((q, j) => a[j] !== q[2]), s = n - bad.length, need = Math.ceil(P[c].pass * n - 1e-9), weak = [...new Set(bad.map(q => q[1]))];
-  $('#q').innerHTML = `<h3>${fill(u('score'), { s, t: n })}</h3>${real ? `<p class="verdict ${s >= need ? 'y' : 'n'}">${u(s >= need ? 'passed' : 'failed')} <span dir="ltr">(${num(need)} / ${num(n)})</span></p>` : ''}${weak.length ? `<h4>${u('weak')}</h4><ul class="weak">${weak.map(t => `<li>${tname(c, t)}</li>`).join('')}</ul>` : ''}${real && bad.length ? `<details class="bad"><summary>${u('review')}</summary>${bad.map(q => `<div><p>${both(qtext(q), qtr(q))}</p><p class="right"><b>✓</b> <span>${both(optEn(q, q[2]), optTr(q, q[2]))}</span></p><p dir="auto">${why(q)}</p></div>`).join('')}</details>` : ''}<div class="row"><button type="button" class="btn" id="again">${u(bank ? 'newset' : 'again')}</button>${bank ? '' : `<a class="btn go" href="#pricing">${u('full')}</a>`}</div>`;
+  $('#q').innerHTML = `<h3>${fill(u('score'), { s, t: n })}</h3>${real ? `<p class="verdict ${s >= need ? 'y' : 'n'}">${u(s >= need ? 'passed' : 'failed')} <span dir="ltr">(${num(need)} / ${num(n)})</span></p>` : ''}${weak.length ? `<h4>${u('weak')}</h4><ul class="weak">${weak.map(t => `<li>${tname(c, t)}</li>`).join('')}</ul>` : ''}${real && bad.length ? `<details class="bad"><summary>${u('review')}</summary>${bad.map(q => `<div><p>${both(qtext(q), qtr(q))}</p><p class="right"><b>✓</b> <span>${opt(q, q[2])}</span></p><p dir="auto">${why(q)}</p></div>`).join('')}</details>` : ''}<div class="row"><button type="button" class="btn" id="again">${u(bank ? 'newset' : 'again')}</button>${bank ? '' : `<a class="btn go" href="#pricing">${u('full')}</a>`}</div>`;
 }
+/* read and check: a few facts to read, then a quiz on the same facts */
+const SIZE = 8;
+function lessons() {
+  const by = {}; const put = (t, x) => (by[t] ||= []).push(x);
+  for (const q of ALL(c)) if (!q[8] && !/^say:/.test(q[6] || '')) put(bank ? q[1] : 'all', { id: q[0], q });
+  if (bank) for (const [id, k, t, text, p] of bank.cards) if (k === c) put(t, { id, text, p });
+  return (bank ? P[c].topics : [['all']]).filter(t => by[t[0]]).map(t => { const a = by[t[0]], out = []; for (let i = 0; i < a.length; i += SIZE) out.push(a.slice(i, i + SIZE)); if (out.length > 1 && out.at(-1).length < 4) { const x = out.pop(); out.at(-1).push(...x); } return [t[0], out]; });
+}
+const lname = t => t === 'all' ? u(P[c].key) : tname(c, t); let pool = {}; const known = x => (x.q ? [x.q] : pool[x.id] || []).some(q => stats[q[0]] === 1);
+function drawLessons() {
+  pool = {}; for (const q of ALL(c)) if (q[8]) (pool[q[8]] ||= []).push(q);
+  $('#q').innerHTML = `<p class="soft">${u('rc2')}</p>` + lessons().map(([t, ls], k) => `<details class="lt" ${k ? '' : 'open'}><summary>${lname(t)}<bdi class="cnt">${num(ls.length)}</bdi></summary><div class="ll">${ls.map((x, i) => { const n = x.filter(known).length; return `<button type="button" data-les="${t}:${i}" class="${n === x.length ? 'y' : ''}">${fill(u('ls'), { n: i + 1 })}<small>${fill(u('kn1'), { a: n, b: x.length })}</small></button>`; }).join('')}</div></details>`).join('');
+}
+const openLesson = (t, i) => { les = { t, i, list: lessons().find(x => x[0] === t)[1], quiz: false }; draw(); $('#practice').scrollIntoView(); };
+function drawLesson() {
+  const x = les.list[les.i];
+  $('#q').innerHTML = `<h3>${lname(les.t)} · ${fill(u('ls'), { n: les.i + 1 })}</h3><ol class="cards">${x.map(f => { const q = f.q, tr = l === 'bn' && !q && bank.fb[f.id]; return `<li>${q ? `${pic(q)}<p><b>${both(qtext(q), qtr(q))}</b></p><p class="right"><b>✓</b> <span>${opt(q, q[2])}</span></p><p class="soft" dir="auto">${why(q)}</p>${PICTURES.html(q[7] || PICTURES.free[q[0]], u)}` : `${/^s:/.test(f.p) ? PICTURES.html(f.p, u) : ''}<p><b>${both(f.text, tr)}</b></p>${/^s:/.test(f.p) ? '' : PICTURES.html(f.p, u)}`}</li>`; }).join('')}</ol><div class="row"><button type="button" class="btn go" id="ck">${u('ck')}</button><button type="button" class="btn" id="al">${u('al')}</button></div>`; PICTURES.settle($('#q'));
+}
+function quiz() { les.quiz = true; sets[c] = shuffle(les.list[les.i].map(f => f.q || pool[f.id][Math.random() * pool[f.id].length | 0])); ans[c] = []; pos[c] = 0; draw(); $('#practice').scrollIntoView(); }
+function lessonEnd(qs, a) {
+  const s = qs.filter((q, j) => a[j] === q[2]).length, more = les.i < les.list.length - 1;
+  $('#q').innerHTML = `<h3>${fill(u('score'), { s, t: qs.length })}</h3>${s < qs.length ? `<ul class="weak">${qs.filter((q, j) => a[j] !== q[2]).map(q => `<li dir="auto">${why(q)}</li>`).join('')}</ul>` : ''}<div class="row">${more ? `<button type="button" class="btn go" id="nl">${u('nl')}</button>` : ''}<button type="button" class="btn" id="rag">${u('rag')}</button><button type="button" class="btn" id="ck">${u('ck')}</button><button type="button" class="btn quiet" id="al">${u('al')}</button></div>`;
+}
+$('#mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; reading = b.dataset.m === 'rc'; les = null; sets = {}; ans[c] = []; pos[c] = 0; draw(); });
+$('#q').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; if (b.dataset.les) { const [t, i] = b.dataset.les.split(':'); return openLesson(t, +i); }
+  if (b.id === 'ck') quiz(); else if (b.id === 'al') { les = null; sets = {}; draw(); } else if (b.id === 'rag') openLesson(les.t, les.i); else if (b.id === 'nl') openLesson(les.t, les.i + 1);
+});
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.k); $('#tab-' + c).focus(); } });
-const pick = k => { if (mock) finish(); c = k; topic = ''; sets = {}; for (const x of COURSES) { if (bank) { ans[x] = []; pos[x] = 0; } } save('course', k); draw(); };
+const pick = k => { if (mock) finish(); c = k; topic = ''; les = null; sets = {}; for (const x of COURSES) { if (bank) { ans[x] = []; pos[x] = 0; } } save('course', k); draw(); };
 $('#topic').addEventListener('change', e => { topic = e.target.value; sets[c] = null; ans[c] = []; pos[c] = 0; draw(); });
 $$('.board a[data-c]').forEach(a => a.addEventListener('click', () => pick(a.dataset.c)));
 $('#mockgo').addEventListener('click', begin);
@@ -93,7 +117,7 @@ $('#q').addEventListener('click', e => {
   if (b.dataset.o) { if (mock) { mock.a[mock.i] = +b.dataset.o; drawMock(); } else { const q = Q(c)[pos[c]]; ans[c][pos[c]] = +b.dataset.o; note(q, +b.dataset.o === q[2]); draw(); } ($('#next') || $('#mnext'))?.focus({ preventScroll: true }); }
   else if (id === 'next') { pos[c]++; draw(); } else if (id === 'again') { sets[c] = null; ans[c] = []; pos[c] = 0; draw(); }
   else if (id === 'mnext') { if (mock.i === mock.qs.length - 1) finish(); else { mock.i++; drawMock(); } } else if (id === 'back') { mock.i--; drawMock(); } else if (id === 'leave') finish();
-  else if (id === 'hear') { const q = mock ? mock.qs[mock.i] : Q(c)[pos[c]], s = new SpeechSynthesisUtterance(qtext(q).replace('___', 'blank') + ' … ' + q[4].map((_, j) => optEn(q, j)).join('. ')); s.lang = 'en-GB'; s.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(s); }
+  else if (id === 'hear') { const q = mock ? mock.qs[mock.i] : Q(c)[pos[c]], s = new SpeechSynthesisUtterance(qtext(q).replace('___', 'blank') + ' … ' + q[4].map((_, j) => optEn(q, j)).filter(o => !/^s:/.test(o)).join('. ')); s.lang = 'en-GB'; s.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(s); }
 });
 $('#q').addEventListener('change', e => { if (e.target.id === 'showtr') { show = e.target.checked; save('tr', show ? '1' : '0'); draw(); } });
 
@@ -161,7 +185,7 @@ const tell = (k = '', bad = false) => { say = [k, bad]; };
 async function enter(d) { me = d.user; pending = null; view = 'in'; tell(); await full(); account(); price(); draw(); }
 async function full() {
   if (!me) { bank = null; sets = {}; return; } const mine = await call('GET', 'progress').catch(() => ({})); stats = { ...stats, ...mine }; save('stats', JSON.stringify(stats));
-  if (me.access) bank = await call('GET', 'bank').catch(() => null); sets = {}; for (const k of COURSES) { ans[k] = []; pos[k] = 0; }
+  if (me.access) bank = await call('GET', 'bank').catch(() => null); sets = {}; les = null; for (const k of COURSES) { ans[k] = []; pos[k] = 0; }
 }
 $('#acc').addEventListener('click', async e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; if (a === 'out') { await call('POST', 'logout', {}).catch(() => { }); await enter({ user: null }); } else { view = a; tell(); account(); } });
 $('#acc').addEventListener('submit', async e => {
@@ -189,7 +213,7 @@ async function boot() {
 
 /* speaking tasks, with the pass */
 let talk = 0; function speaking() {
-  const e = $('#speak'); e.hidden = !(bank && c === 'eng'); if (e.hidden || mock) { e.innerHTML = ''; return; } if (e.dataset.l === l && e.innerHTML) return; e.dataset.l = l;
+  const e = $('#speak'); e.hidden = !(bank && c === 'eng' && !reading); if (e.hidden || mock) { e.innerHTML = ''; return; } if (e.dataset.l === l && e.innerHTML) return; e.dataset.l = l;
   e.innerHTML = `<h2>${u('spk')}</h2><p class="sub soft">${u('spk2')}</p><div class="spk">${bank.speaking.map(([lv, t, q, p, ph]) => `<details><summary lang="en" dir="ltr"><span class="lv">${lv}</span>${t}</summary><div lang="en" dir="ltr"><p><b>${q}</b></p><ul>${p.map(x => `<li>${x}</li>`).join('')}</ul><p>${ph.map(x => `“${x}”`).join(' ')}</p><button type="button" class="btn" data-talk>${u('two')}</button></div></details>`).join('')}</div>`;
 }
 $('#speak').addEventListener('click', e => { const b = e.target.closest('[data-talk]'); if (!b) return; clearInterval(talk); $$('[data-talk]').forEach(x => x.textContent = u('two')); const end = Date.now() + 12e4, go = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); b.textContent = num(`${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`); if (!s) { clearInterval(talk); b.textContent = u('two'); } }; go(); talk = setInterval(go, 500); });

@@ -67,7 +67,7 @@ module.exports = function accounts(db, mail) {
   });
   r.get('/progress', need, async (req, res) => res.json((await db.query('select data from progress where user_id = $1', [req.user.id])).rows[0]?.data || {}));
   r.put('/progress', need, async (req, res) => {
-    const d = {}; for (const [k, v] of Object.entries(req.body || {}).slice(0, 2000)) if (/^[A-Za-z]\d{1,4}$/.test(k) && (v === 0 || v === 1)) d[k] = v;
+    const d = {}; for (const [k, v] of Object.entries(req.body || {}).slice(0, 6000)) if (/^[A-Za-z]\d{1,4}$/.test(k) && (v === 0 || v === 1)) d[k] = v;
     await db.query('insert into progress (user_id, data) values ($1, $2) on conflict (user_id) do update set data = $2, updated_at = now()', [req.user.id, d]); res.json({ ok: true });
   });
   r.get('/export', need, async (req, res) => { const id = req.user.id, q = async s => (await db.query(s, [id])).rows; res.attachment('passuk-my-data.json').json({ account: { ...show(req.user), created: req.user.created_at }, progress: (await q('select data from progress where user_id = $1'))[0]?.data || {}, payments: await q('select pence, days, consent_at, paid_at, refunded_at from payments where user_id = $1') }); });
