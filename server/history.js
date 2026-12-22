@@ -21,12 +21,13 @@ const ERAS = [
   { t: 'Modern Britain', d: 'Welfare, membership of Europe, devolution and the present constitution.', f: [['1948', 'The National Health Service (NHS) is founded'], ['1973', 'The UK joins the European Economic Community'], ['1998', 'Good Friday Agreement; the Scottish and Welsh parliaments are created'], ['2020', 'The UK leaves the European Union']],
     q: [['In which year was the NHS founded?', ['1918', '1939', '1948', '1962'], 2, 'The NHS began on 5 July 1948.'], ['In which year did the UK join the European Economic Community?', ['1957', '1973', '1992', '2016'], 1, 'The UK joined the EEC on 1 January 1973.']] }
 ];
+const BN_T = ['রোমান ও প্রাচীন ব্রিটেন', 'অ্যাংলো-স্যাক্সন ও ভাইকিং', 'নর্মানরা', 'মধ্যযুগীয় ইংল্যান্ড', 'টিউডর যুগ', 'গৃহযুদ্ধ, গৌরবময় বিপ্লব ও ঐক্য', 'সাম্রাজ্য, সংস্কার ও ভিক্টোরিয়ান যুগ', 'প্রথম ও দ্বিতীয় বিশ্বযুদ্ধ', 'আধুনিক ব্রিটেন'];
 // The page for the history chapter: a timeline across the eras, then each era with its key dates and practice questions.
 function html(esc, t, l) {
   const W = 960, H = 150, Y0 = -800, Y1 = 2030, x = y => 40 + (y - Y0) / (Y1 - Y0) * (W - 80);
   const marks = ERAS.map((e, i) => { const yy = parseInt(e.f[0][0], 10); return `<g><circle cx="${x(yy).toFixed(1)}" cy="75" r="6" fill="var(--link)"/><text x="${x(yy).toFixed(1)}" y="${i % 2 ? 110 : 52}" text-anchor="middle" font-size="13" fill="currentColor">${esc(String(i + 1))}</text></g>`; }).join('');
   const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Timeline of UK history from Roman times to today, with the nine eras marked 1 to 9"><title>UK history timeline</title><line x1="40" y1="75" x2="${W - 40}" y2="75" stroke="var(--line)" stroke-width="3"/>${marks}</svg>`;
-  const eras = ERAS.map((e, i) => `<section class="era" id="era-${i + 1}"><h3>${i + 1}. ${esc(e.t)}</h3><p>${esc(e.d)}</p><ol class="tl">${e.f.map(([y, s]) => `<li><b>${esc(y)}</b> ${esc(s)}</li>`).join('')}</ol><details><summary>${t.qs} (${e.q.length})</summary><ol class="pq">${e.q.map(([q, o, c, why]) => `<li><p>${esc(q)}</p><ul>${o.map((opt, j) => `<li>${j === c ? '<b>✓</b> ' : ''}${esc(opt)}</li>`).join('')}</ul><p class="why">${esc(why)}</p></li>`).join('')}</ol></details></section>`).join('');
+  const eras = ERAS.map((e, i) => `<section class="era" id="era-${i + 1}"><h3>${i + 1}. ${esc(l === 'bn' ? BN_T[i] : e.t)}</h3><p>${esc(e.d)}</p><ol class="tl">${e.f.map(([y, s]) => `<li><b>${esc(y)}</b> ${esc(s)}</li>`).join('')}</ol><details><summary>${t.qs} (${e.q.length})</summary><ol class="pq">${e.q.map(([q, o, c, why]) => `<li><p>${esc(q)}</p><ul>${o.map((opt, j) => `<li>${j === c ? '<b>✓</b> ' : ''}${esc(opt)}</li>`).join('')}</ul><p class="why">${esc(why)}</p></li>`).join('')}</ol></details></section>`).join('');
   return `<figure class="tlfig">${svg}<figcaption>${t.tlcap}</figcaption></figure>${eras}`;
 }
 module.exports = { ERAS, html };

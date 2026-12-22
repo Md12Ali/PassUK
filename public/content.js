@@ -150,6 +150,10 @@ eng: { key: 'c3', pass: .75, exam: [['skill', 'skillv'], ['lvl', 'B2']],
  ['e2', 'e1', 0, '“Would you mind opening the window?” You are happy to do it. What do you say?', ['Not at all.', 'Yes, I would mind.', 'I opened it yesterday.'], '“Would you mind” asks if it is a problem. “Not at all” means it is no problem.'],
  ['e3', 'e7', 2, 'If I ___ more time, I would learn to drive.', ['have', 'will have', 'had'], 'For an imagined situation now, use the past form after “if” and “would” in the other half.'],
  ['e4', 'e5', 1, 'The meeting has been put off until Friday. What does “put off” mean?', ['cancelled', 'moved to a later time', 'finished early'], '“Put off” means postponed. “Called off” means cancelled.'],
- ['e5', 'e4', 0, 'You partly agree with someone. Which reply is best?', ['I see your point, but I am not sure it is always true.', 'You are wrong.', 'Yes, no, maybe.'], 'It accepts part of the idea, then gives your own view politely. This is useful at B2.']] },
+ ['e5', 'e4', 0, 'You partly agree with someone. Which reply is best?', ['I see your point, but I am not sure it is always true.', 'You are wrong.', 'Yes, no, maybe.'], 'It accepts part of the idea, then gives your own view politely. This is useful at B2.'],
+ ['e6', 'e3', 0, 'She ___ in Leeds since 2020.', ['has lived', 'lived', 'was living'], 'Use the present perfect (has + past participle) with “since” for a time that started in the past and still continues.'],
+ ['e7', 'e6', 0, 'Which phrase introduces your main reason?', ['The main reason is that', 'Sorry, I forgot', "Let's go shopping"], '“The main reason is that…” introduces a reason clearly. This is a B2 habit.'],
+ ['e8', 'e8', 0, 'What does “appointment” mean?', ['A planned meeting', 'A type of food', 'A holiday'], 'An appointment is a time you have arranged to meet someone, for example at the doctor’s.'],
+ ['e9', 'e9', 0, 'What does “look after” mean?', ['Take care of', 'Look for', 'Look at the sky'], '“Look after” means to take care of someone or something.']] },
 t: {}
 };

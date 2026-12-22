@@ -34,5 +34,5 @@ Status as of 2026-12-22. Tick each item only when it is done and checked on the 
 - [ ] Sign-up says "email already exists". This reveals which emails have accounts.
 - [ ] No "sign out other devices" button, no two-factor login.
 - [ ] Accessibility not tested with a screen reader or on a real phone.
-- [ ] Bangla text for the new history and chapter pages is still English.
+- [x] Bangla: history era titles and chapter labels. Dates and facts are still English.
 - [ ] Video clips and more pictures are not made yet.
